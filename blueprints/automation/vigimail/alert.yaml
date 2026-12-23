@@ -1,0 +1,56 @@
+blueprint:
+  name: "Vigimail: when a watch speaks up"
+  description: >
+    Do anything when Vigimail has something to say: announce it on a speaker, flash a light, add a
+    task to a list. In the actions, `title` is the name of the watch and `message` is what
+    happened.
+  domain: automation
+  source_url: https://github.com/iskanderjaiem/vigimail/blob/main/blueprints/automation/vigimail/alert.yaml
+  homeassistant:
+    min_version: 2026.8.0
+  input:
+    alerts:
+      name: Watches
+      description: The "Last alert" entities to listen to.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: vigimail
+              domain: event
+    kinds:
+      name: Kinds of alert
+      default: [happened, cancelled, missing, due, changed, new_item, limit, summary, unreadable]
+      selector:
+        select:
+          multiple: true
+          options:
+            - { value: happened, label: Something was announced }
+            - { value: scheduled, label: A date was added to the calendar }
+            - { value: cancelled, label: A date was called off }
+            - { value: missing, label: An email did not come }
+            - { value: due, label: A date is coming up }
+            - { value: changed, label: A value changed }
+            - { value: new_item, label: A new value appeared }
+            - { value: limit, label: A limit was passed }
+            - { value: summary, label: End of a month or a year }
+            - { value: unreadable, label: An email could not be read }
+    actions:
+      name: What to do
+      selector:
+        action:
+
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: !input alerts
+    not_from: unavailable
+    not_to: [unavailable, unknown]
+variables:
+  kinds: !input kinds
+  kind: "{{ trigger.to_state.attributes.event_type }}"
+  title: "{{ device_attr(trigger.entity_id, 'name_by_user') or device_attr(trigger.entity_id, 'name') }}"
+  message: "{{ trigger.to_state.attributes.message }}"
+conditions:
+  - "{{ kind in kinds }}"
+actions: !input actions

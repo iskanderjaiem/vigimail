@@ -1,0 +1,88 @@
+blueprint:
+  name: "Vigimail: before, during and after"
+  description: >
+    A delivery, a power cut, guests, a flight: get the home ready before what an email announces,
+    and put everything back when it is over.
+  domain: automation
+  source_url: https://github.com/iskanderjaiem/vigimail/blob/main/blueprints/automation/vigimail/around.yaml
+  homeassistant:
+    min_version: 2026.8.0
+  input:
+    calendar:
+      name: Calendar
+      description: The calendar of the watch.
+      selector:
+        entity:
+          filter:
+            - integration: vigimail
+              domain: calendar
+    notice:
+      name: Get ready
+      description: >
+        How long before it starts. A whole day starts at midnight: 4 hours before is 8 pm the
+        evening before.
+      default: { days: 0, hours: 0, minutes: 15, seconds: 0 }
+      selector:
+        duration:
+          enable_day: true
+    before:
+      name: Before it starts
+      default: []
+      selector:
+        action:
+    start:
+      name: When it starts
+      default: []
+      selector:
+        action:
+    end:
+      name: When it is over, or called off
+      default: []
+      selector:
+        action:
+
+mode: queued
+triggers:
+  - trigger: calendar.event_started
+    id: before
+    target:
+      entity_id: !input calendar
+    options:
+      offset: !input notice
+      offset_type: before
+  - trigger: state
+    id: start
+    entity_id: !input calendar
+    from: "off"
+    to: "on"
+  - trigger: state
+    id: end
+    entity_id: !input calendar
+    from: "on"
+    to: "off"
+  # Calendar triggers prepare 15 minutes ahead: an email can come later than that
+  - trigger: event
+    id: news
+    event_type: vigimail_alert
+variables:
+  calendar: !input calendar
+  notice: !input notice
+  step: >
+    {% set news = trigger.event.data if trigger.id == 'news' else none %}
+    {% if news is none %}
+      {{ trigger.id }}
+    {% elif news.device_id == device_id(calendar) and news.start is defined %}
+      {% set start = news.start | as_datetime | as_local %}
+      {% if now() < start <= now() + timedelta(**notice) + timedelta(minutes=15) %}
+        {{ {'scheduled': 'before', 'happened': 'before', 'cancelled': 'end'}.get(news.type) }}
+      {% endif %}
+    {% endif %}
+conditions:
+  - "{{ step in ['before', 'start', 'end'] }}"
+actions:
+  - choose:
+      - conditions: "{{ step == 'before' }}"
+        sequence: !input before
+      - conditions: "{{ step == 'start' }}"
+        sequence: !input start
+    default: !input end
