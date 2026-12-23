@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+.venv/
+/config/
+.idea/
+.DS_Store
