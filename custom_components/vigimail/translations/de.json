@@ -1,0 +1,511 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dein Postfach",
+        "description": "Vigimail liest nur. Es sendet, verschiebt und löscht keine E-Mail und markiert keine als gelesen.",
+        "data": {
+          "email": "E-Mail-Adresse"
+        },
+        "data_description": {
+          "email": "Gmail, iCloud, Yahoo, dein Internetanbieter, deine eigene Domain… Der Mailserver wird für dich gefunden."
+        }
+      },
+      "password_google": {
+        "title": "Google-App-Passwort",
+        "description": "Google verlangt ein eigens dafür erstelltes Passwort, nicht dein übliches.\n\n1. Öffne die [App-Passwörter von Google]({google_url}). Ist die Seite nicht verfügbar, aktiviere zuerst die Bestätigung in zwei Schritten.\n2. Erstelle ein Passwort namens Vigimail.\n3. Füge die 16 Buchstaben hier ein.\n\nPostfach: **{email}**",
+        "data": {
+          "password": "App-Passwort"
+        },
+        "data_description": {
+          "password": "Es bleibt in deinem Home Assistant. Du kannst es bei Google jederzeit widerrufen."
+        }
+      },
+      "password_apple": {
+        "title": "App-spezifisches Passwort von Apple",
+        "description": "Apple verlangt ein eigens dafür erstelltes Passwort, nicht dein übliches.\n\n1. Öffne [deinen Apple Account]({apple_url}), dann App-spezifische Passwörter.\n2. Erstelle ein Passwort namens Vigimail.\n3. Füge es hier ein.\n\nPostfach: **{email}**",
+        "data": {
+          "password": "App-spezifisches Passwort"
+        },
+        "data_description": {
+          "password": "Es bleibt in deinem Home Assistant. Du kannst es bei Apple jederzeit widerrufen."
+        }
+      },
+      "password_yahoo": {
+        "title": "Yahoo-App-Passwort",
+        "description": "Yahoo verlangt ein eigens dafür erstelltes Passwort, nicht dein übliches.\n\n1. Öffne [die Sicherheit deines Yahoo-Kontos]({yahoo_url}) und erstelle ein App-Passwort.\n2. Nenne es Vigimail.\n3. Füge es hier ein.\n\nPostfach: **{email}**",
+        "data": {
+          "password": "App-Passwort"
+        },
+        "data_description": {
+          "password": "Es bleibt in deinem Home Assistant. Du kannst es bei Yahoo jederzeit widerrufen."
+        }
+      },
+      "password_other": {
+        "title": "Passwort",
+        "description": "Das Passwort von **{email}**.\n\nNutzt dein Anbieter die Anmeldung in zwei Schritten, erstelle in den Sicherheitseinstellungen deines Postfachs ein App-Passwort und füge es hier ein. Bei GMX und WEB.DE musst du zuerst IMAP in den Einstellungen deines Postfachs erlauben.",
+        "data": {
+          "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Es bleibt in deinem Home Assistant."
+        }
+      },
+      "server": {
+        "title": "Mailserver",
+        "description": "Der Mailserver wurde nicht automatisch gefunden. Er steht auf den Hilfeseiten deines Anbieters unter IMAP. Bei Proton Mail gibst du den Computer ein, auf dem Proton Mail Bridge läuft, und das Passwort, das Bridge anzeigt.",
+        "data": {
+          "host": "IMAP-Server",
+          "port": "Port",
+          "security": "Sicherheit",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "username": "Oft deine ganze E-Mail-Adresse.",
+          "password": "Leer lassen, um das eben eingegebene zu behalten.",
+          "verify_ssl": "Nur für einen Server bei dir zu Hause mit eigenem Zertifikat ausschalten, etwa Proton Mail Bridge."
+        }
+      },
+      "preferences": {
+        "title": "Was darf Vigimail tun?",
+        "data": {
+          "reading": "Was darf die KI lesen?",
+          "voice": "Meine Fragen laut beantworten",
+          "notify": "Meldungen senden an",
+          "ai_entity": "KI, die die E-Mails liest"
+        },
+        "data_description": {
+          "reading": "Du kannst es dir jederzeit anders überlegen.",
+          "voice": "Alle im Haus können den Sprachassistenten dann nach diesen E-Mails fragen.",
+          "notify": "Telefone erscheinen hier, sobald die Home-Assistant-App darauf installiert ist.",
+          "ai_entity": "Sie sieht den Text deiner E-Mails. Wähle eine lokale KI, wenn sie dein Zuhause nicht verlassen sollen."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neues Passwort",
+        "description": "**{email}** lehnt das gespeicherte Passwort ab. Ist es ein App-Passwort, erstelle ein neues.",
+        "data": {
+          "password": "Passwort"
+        }
+      },
+      "reconfigure": {
+        "title": "Mailserver",
+        "data": {
+          "host": "IMAP-Server",
+          "port": "Port",
+          "security": "Sicherheit",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "password": "Leer lassen, um das aktuelle zu behalten.",
+          "verify_ssl": "Nur für einen Server bei dir zu Hause mit eigenem Zertifikat ausschalten, etwa Proton Mail Bridge."
+        }
+      }
+    },
+    "error": {
+      "invalid_email": "Das sieht nicht nach einer E-Mail-Adresse aus.",
+      "invalid_auth": "Das Passwort wurde abgelehnt. Prüfe, ob es ein App-Passwort ist, falls dein Anbieter eines verlangt.",
+      "cannot_connect": "Der Mailserver antwortet nicht. Prüfe Name und Port.",
+      "oauth_only": "Outlook, Hotmail und Microsoft 365 nehmen keine Passwörter mehr an, auch keine App-Passwörter. Leite die E-Mails an ein anderes Postfach weiter und füge dieses hinzu.",
+      "no_imap": "Bei diesem Anbieter können nur seine eigenen Apps die E-Mails lesen. Leite die E-Mails an ein anderes Postfach weiter und füge dieses hinzu.",
+      "choose_reading": "Bitte wähle, was die KI lesen darf."
+    },
+    "abort": {
+      "already_configured": "Dieses Postfach wird bereits beobachtet.",
+      "reauth_successful": "Das neue Passwort funktioniert.",
+      "reconfigure_successful": "Der Mailserver wurde geändert."
+    },
+    "create_entry": {
+      "in_menu": "Vigimail ist jetzt links im Menü. Es lernt gerade deine E-Mails kennen: Dein Tag steht dort in ein paar Minuten."
+    }
+  },
+  "config_subentries": {
+    "watch": {
+      "entry_type": "Beobachtung",
+      "initiate_flow": {
+        "user": "Beobachtung hinzufügen",
+        "reconfigure": "Beobachtung ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Worauf soll ich achten?",
+          "description": "Sag es mit deinen Worten. Zum Beispiel:\n- Trag die Lieferungen meiner Einkäufe in den Kalender ein\n- Achte auf geplante Stromabschaltungen\n- Achte auf schulfreie Tage\n- Sag mir, wenn mein NAS keinen Backup-Bericht mehr schickt\n- Sag mir, wenn meine Stromrechnung um mehr als 10 % steigt",
+          "data": {
+            "instruction": "Deine Bitte"
+          },
+          "data_description": {
+            "instruction": "Ich sehe dein Postfach durch und zeige dir, was ich gefunden habe, bevor es losgeht."
+          }
+        },
+        "no_ai": {
+          "title": "Zum Lesen von E-Mails braucht es eine KI",
+          "description": "Home Assistant hat noch keine KI. Zwei beliebte Möglichkeiten:\n- [Google Gemini]({gemini_url}) mit einem kostenlosen Schlüssel\n- [Ollama]({ollama_url}) auf deinem eigenen Computer, damit nichts das Haus verlässt\n\nOhne KI kann ich dir trotzdem sagen, wenn eine E-Mail nicht kommt.",
+          "menu_options": {
+            "user": "Ich habe eine KI hinzugefügt, weiter",
+            "manual": "Ohne KI fortfahren"
+          }
+        },
+        "review": {
+          "title": "{name}",
+          "description": "{plan}\n\n**Gefundene E-Mails**\n{emails}\n\n{reading}",
+          "menu_options": {
+            "save": "Passt, los geht's",
+            "adjust": "Anpassen",
+            "rephrase": "Anders sagen"
+          }
+        },
+        "review_empty": {
+          "title": "{name}",
+          "description": "{plan}\n\nIn den letzten 12 Monaten habe ich keine solche E-Mail gefunden. {emails}",
+          "menu_options": {
+            "adjust": "Die E-Mails selbst auswählen",
+            "rephrase": "Anders sagen",
+            "save": "Trotzdem starten"
+          }
+        },
+        "adjust": {
+          "title": "Welche E-Mails?",
+          "description": "Eine E-Mail wird beobachtet, wenn Absender und Betreff beide passen. Leere Felder lassen alles zu.",
+          "data": {
+            "name": "Name",
+            "kind": "Was soll damit geschehen",
+            "instruction": "Wonach soll ich suchen",
+            "senders": "Absender",
+            "subjects": "Wörter im Betreff",
+            "keywords": "Wörter in der E-Mail",
+            "exclude": "Zu ignorierende Wörter",
+            "read_pdf": "Auch PDF-Anhänge lesen"
+          },
+          "data_description": {
+            "instruction": "Leitet die KI an, mit deinen Worten.",
+            "senders": "Ein Teil der Adresse oder des Namens. Einer genügt.",
+            "subjects": "Eines genügt.",
+            "keywords": "Eines genügt, im Betreff oder im Text.",
+            "exclude": "Eine E-Mail mit einem dieser Wörter im Betreff oder Absender wird ausgelassen."
+          }
+        },
+        "details": {
+          "title": "Wann soll ich mich melden?",
+          "data": {
+            "min_change": "Änderungen ignorieren unter",
+            "only_increase": "Nur Erhöhungen melden",
+            "remind_days": "Mich erinnern, Tage vorher",
+            "period": "Zusammenzählen über",
+            "limit": "Über diesem Betrag Bescheid geben",
+            "summary": "Mir am Ende die Summe nennen",
+            "language": "Sprache der Meldungen"
+          },
+          "data_description": {
+            "min_change": "Kleine Schritte summieren sich: Verglichen wird mit dem Wert, den ich dir zuletzt genannt habe.",
+            "remind_days": "Leer lassen, wenn die Termine nur für dein Zuhause sind.",
+            "limit": "0 für keine Grenze."
+          },
+          "sections": {
+            "missing": {
+              "name": "Wenn die E-Mail nicht kommt",
+              "data": {
+                "expect": "Was tun",
+                "expect_day": "Erwarteter Tag im Monat",
+                "expect_grace": "Tage Toleranz",
+                "expect_days": "Tage ohne E-Mail"
+              },
+              "data_description": {
+                "expect_day": "Für eine E-Mail, die an einem bestimmten Tag kommt.",
+                "expect_grace": "Für eine E-Mail, die an einem bestimmten Tag kommt.",
+                "expect_days": "Für eine lange Stille."
+              }
+            },
+            "schedule": {
+              "name": "Wann die E-Mails gelesen werden",
+              "data": {
+                "frequency": "Wie oft",
+                "weekday": "Wochentag",
+                "month_day": "Tag im Monat",
+                "at": "Uhrzeit"
+              },
+              "data_description": {
+                "frequency": "Seltener zu lesen spart keine KI-Anfragen: Nur neue E-Mails werden gelesen.",
+                "weekday": "Für einmal pro Woche.",
+                "month_day": "Für einmal pro Monat.",
+                "at": "Auch die Uhrzeit für Erinnerungen und Meldungen über fehlende E-Mails."
+              }
+            }
+          }
+        }
+      },
+      "progress": {
+        "think": "Ich lese deine Bitte und sehe dann dein Postfach durch. Das kann eine Minute dauern…",
+        "search": "Ich sehe dein Postfach durch…"
+      },
+      "error": {
+        "too_short": "Erzähl mir etwas mehr.",
+        "no_filter": "Gib mindestens einen Absender, ein Wort im Betreff oder ein Wort in der E-Mail an.",
+        "ai_missing": "Es ist keine KI verfügbar.",
+        "ai_down": "Die KI hat nicht geantwortet. Versuche es in einer Minute noch einmal. Kostenlose Tarife begrenzen die Anfragen pro Minute.",
+        "ai_unclear": "Die Antwort der KI war unbrauchbar. Versuche es noch einmal oder sag es anders.",
+        "cannot_connect": "Der Mailserver antwortet nicht. Versuche es in einer Minute noch einmal."
+      },
+      "abort": {
+        "mailbox_not_ready": "Dieses Postfach ist nicht verbunden. Behebe das zuerst und füge dann die Beobachtung hinzu.",
+        "reconfigure_successful": "Die Beobachtung wurde geändert."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen",
+        "data": {
+          "reading": "Was darf die KI lesen?",
+          "voice": "Meine Fragen laut beantworten",
+          "language": "Sprache von Vigimail",
+          "notify": "Meldungen senden an",
+          "ai_entity": "KI, die die E-Mails liest",
+          "daily_limit": "KI-Anfragen pro Tag, höchstens",
+          "poll_minutes": "Nach neuen E-Mails suchen alle",
+          "mask_private": "Konto- und Kartennummern vor der KI verbergen"
+        },
+        "data_description": {
+          "reading": "Du kannst es dir jederzeit anders überlegen.",
+          "voice": "Alle im Haus können den Sprachassistenten dann nach diesen E-Mails fragen.",
+          "language": "Für das Neueste vom Tag und die Zusammenfassungen. Die der Seite, außer du wählst eine andere.",
+          "ai_entity": "Leer lassen, um die von Home Assistant bevorzugte KI zu verwenden. Wähle eine lokale KI, wenn deine E-Mails das Haus nicht verlassen sollen.",
+          "daily_limit": "E-Mails darüber hinaus warten bis zum nächsten Tag.",
+          "poll_minutes": "Die Suche nach neuen E-Mails braucht keine KI."
+        }
+      }
+    }
+  },
+  "selector": {
+    "security": {
+      "options": {
+        "ssl": "SSL/TLS (empfohlen)",
+        "starttls": "STARTTLS",
+        "none": "Keine"
+      }
+    },
+    "kind": {
+      "options": {
+        "change": "Melden, wenn sich ein Wert ändert",
+        "event": "Melden, wenn etwas angekündigt wird",
+        "absence": "Melden, wenn die E-Mail nicht kommt",
+        "dates": "Die Termine in einen Kalender eintragen",
+        "total": "Die Beträge zusammenzählen"
+      }
+    },
+    "frequency": {
+      "options": {
+        "asap": "Sobald sie eintreffen",
+        "daily": "Einmal am Tag",
+        "weekly": "Einmal pro Woche",
+        "monthly": "Einmal pro Monat"
+      }
+    },
+    "expect": {
+      "options": {
+        "never": "Nichts sagen",
+        "month_day": "Melden, sie kommt an einem bestimmten Tag im Monat",
+        "silence": "Melden nach langer Stille"
+      }
+    },
+    "period": {
+      "options": {
+        "month": "Einen Monat",
+        "year": "Ein Jahr"
+      }
+    },
+    "weekday": {
+      "options": {
+        "0": "Montag",
+        "1": "Dienstag",
+        "2": "Mittwoch",
+        "3": "Donnerstag",
+        "4": "Freitag",
+        "5": "Samstag",
+        "6": "Sonntag"
+      }
+    },
+    "reading": {
+      "options": {
+        "everything": "Alle meine E-Mails, außer Werbung. Mein Zuhause kennt meinen Tag und beantwortet meine Fragen.",
+        "watches": "Nur die E-Mails, auf die es achten soll."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "alert": {
+        "name": "Meldung",
+        "state": {
+          "off": "Alles ruhig",
+          "on": "Einen Blick wert"
+        }
+      },
+      "connected": {
+        "name": "Verbindung"
+      }
+    },
+    "button": {
+      "check_now": {
+        "name": "Jetzt prüfen"
+      },
+      "dismiss": {
+        "name": "Meldung ausblenden"
+      }
+    },
+    "event": {
+      "alert": {
+        "name": "Letzte Meldung",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "changed": "Geändert",
+              "new_item": "Neu",
+              "happened": "Angekündigt",
+              "missing": "Fehlt",
+              "scheduled": "Geplant",
+              "cancelled": "Abgesagt",
+              "due": "Steht an",
+              "limit": "Grenze überschritten",
+              "summary": "Bilanz",
+              "unreadable": "Nicht lesbar"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "ai_calls": {
+        "name": "KI-Anfragen heute",
+        "unit_of_measurement": "Anfragen"
+      },
+      "last_check": {
+        "name": "Letzte Prüfung"
+      },
+      "last_email": {
+        "name": "Letzte E-Mail"
+      },
+      "last_event": {
+        "name": "Letzte Ankündigung"
+      },
+      "next_date": {
+        "name": "Nächster Termin"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "ok": "Beobachtet",
+          "starting": "Startet",
+          "waiting_ai": "Wartet auf die KI",
+          "no_mail": "Noch keine E-Mail"
+        }
+      },
+      "total": {
+        "name": "Summe"
+      },
+      "value": {
+        "name": "Wert"
+      },
+      "waiting": {
+        "name": "Wartet auf mich"
+      },
+      "day": {
+        "name": "Neues vom Tag"
+      }
+    }
+  },
+  "services": {
+    "ask": {
+      "name": "Die E-Mails fragen",
+      "description": "Beantwortet eine Frage mit den E-Mails: wann ein Paket kommt, die Uhrzeit eines Termins, der Betrag einer Rechnung.",
+      "fields": {
+        "question": {
+          "name": "Frage",
+          "description": "Was du wissen willst, in deinen Worten."
+        },
+        "mailbox": {
+          "name": "Postfach",
+          "description": "Nur nötig, wenn du mehrere beobachtest."
+        }
+      }
+    },
+    "news": {
+      "name": "Neues vom Tag",
+      "description": "Schreibt, was heute laut den E-Mails zählt, fertig zum Vorlesen.",
+      "fields": {
+        "mailbox": {
+          "name": "Postfach",
+          "description": "Nur nötig, wenn du mehrere beobachtest."
+        }
+      }
+    },
+    "add_watch": {
+      "name": "Beobachtung hinzufügen",
+      "description": "Erstellt eine Beobachtung aus einem Satz.",
+      "fields": {
+        "instruction": {
+          "name": "Bitte",
+          "description": "Worauf geachtet werden soll, mit deinen Worten."
+        },
+        "mailbox": {
+          "name": "Postfach",
+          "description": "Nur nötig, wenn du mehrere beobachtest."
+        }
+      }
+    },
+    "check_now": {
+      "name": "Jetzt prüfen",
+      "description": "Sucht nach neuen E-Mails, ohne auf die nächste Prüfung zu warten.",
+      "fields": {
+        "mailbox": {
+          "name": "Postfach",
+          "description": "Nur nötig, wenn du mehrere beobachtest."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Das Postfach lehnt das Passwort ab."
+    },
+    "busy": {
+      "message": "Das Postfach hat die Anmeldung vorerst abgelehnt."
+    },
+    "cannot_connect": {
+      "message": "Der Mailserver antwortet nicht: {error}"
+    },
+    "which_mailbox": {
+      "message": "Es werden mehrere Postfächer beobachtet. Wähle eines aus."
+    },
+    "mailbox_not_ready": {
+      "message": "Es ist kein Postfach verbunden."
+    },
+    "no_ai": {
+      "message": "Home Assistant hat keine KI, um E-Mails zu lesen."
+    },
+    "ai_failed": {
+      "message": "Die KI konnte nicht helfen: {error}"
+    },
+    "no_voice": {
+      "message": "Home Assistant hat noch keine Stimme. Füge eine Sprachausgabe hinzu, zum Beispiel Google Translate."
+    }
+  },
+  "issues": {
+    "ai_missing": {
+      "title": "Vigimail hat keine KI, um E-Mails zu lesen",
+      "description": "In {mailbox} warten E-Mails. Füge unter Einstellungen > Geräte & Dienste eine KI hinzu, etwa Google Gemini oder Ollama, oder wähle eine in den Einstellungen von Vigimail. Danach geht es von selbst weiter."
+    },
+    "ai_down": {
+      "title": "Die KI von Vigimail antwortet nicht",
+      "description": "In {mailbox} warten E-Mails. Der letzte Fehler war: {error}\n\nVigimail versucht es weiter. Hält das an, prüfe den Schlüssel und das Kontingent deiner KI."
+    },
+    "daily_limit": {
+      "title": "Vigimail hat sein Tageslimit erreicht",
+      "description": "Die KI hat heute {limit} Anfragen für {mailbox} beantwortet. Die übrigen E-Mails werden morgen gelesen. Du kannst das Limit in den Einstellungen von Vigimail erhöhen."
+    }
+  }
+}

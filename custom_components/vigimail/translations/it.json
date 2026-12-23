@@ -1,0 +1,511 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "La tua casella",
+        "description": "Vigimail legge soltanto. Non invia, non sposta, non elimina nessuna email e non la segna come letta.",
+        "data": {
+          "email": "Indirizzo email"
+        },
+        "data_description": {
+          "email": "Gmail, iCloud, Yahoo, il tuo provider, il tuo dominio… Il server di posta viene trovato da solo."
+        }
+      },
+      "password_google": {
+        "title": "Password per le app di Google",
+        "description": "Google chiede una password creata apposta, non quella che usi di solito.\n\n1. Apri le [password per le app di Google]({google_url}). Se la pagina non è disponibile, attiva prima la verifica in due passaggi.\n2. Crea una password chiamata Vigimail.\n3. Incolla qui le 16 lettere.\n\nCasella: **{email}**",
+        "data": {
+          "password": "Password per le app"
+        },
+        "data_description": {
+          "password": "Resta nel tuo Home Assistant. Puoi revocarla da Google quando vuoi."
+        }
+      },
+      "password_apple": {
+        "title": "Password specifica per app di Apple",
+        "description": "Apple chiede una password creata apposta, non quella che usi di solito.\n\n1. Apri [il tuo account Apple]({apple_url}), poi Password specifiche per app.\n2. Crea una password chiamata Vigimail.\n3. Incollala qui.\n\nCasella: **{email}**",
+        "data": {
+          "password": "Password specifica per app"
+        },
+        "data_description": {
+          "password": "Resta nel tuo Home Assistant. Puoi revocarla da Apple quando vuoi."
+        }
+      },
+      "password_yahoo": {
+        "title": "Password per le app di Yahoo",
+        "description": "Yahoo chiede una password creata apposta, non quella che usi di solito.\n\n1. Apri [la sicurezza del tuo account Yahoo]({yahoo_url}) e crea una password per le app.\n2. Chiamala Vigimail.\n3. Incollala qui.\n\nCasella: **{email}**",
+        "data": {
+          "password": "Password per le app"
+        },
+        "data_description": {
+          "password": "Resta nel tuo Home Assistant. Puoi revocarla da Yahoo quando vuoi."
+        }
+      },
+      "password_other": {
+        "title": "Password",
+        "description": "La password di **{email}**.\n\nSe il tuo provider usa la verifica in due passaggi, crea una password per le app nelle impostazioni di sicurezza della casella e incollala qui. Con GMX e WEB.DE, consenti prima IMAP nelle impostazioni della tua casella.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Resta nel tuo Home Assistant."
+        }
+      },
+      "server": {
+        "title": "Server di posta",
+        "description": "Il server di posta non è stato trovato da solo. Le pagine di aiuto del tuo provider lo indicano sotto la voce IMAP. Con Proton Mail, inserisci il computer su cui gira Proton Mail Bridge e la password mostrata da Bridge.",
+        "data": {
+          "host": "Server IMAP",
+          "port": "Porta",
+          "security": "Sicurezza",
+          "username": "Nome utente",
+          "password": "Password",
+          "verify_ssl": "Controlla il certificato"
+        },
+        "data_description": {
+          "username": "Spesso il tuo indirizzo email completo.",
+          "password": "Lascia vuoto per tenere quella appena inserita.",
+          "verify_ssl": "Disattiva solo per un server in casa con un certificato proprio, come Proton Mail Bridge."
+        }
+      },
+      "preferences": {
+        "title": "Cosa può fare Vigimail?",
+        "data": {
+          "reading": "Cosa può leggere l'IA?",
+          "voice": "Rispondere alle mie domande a voce",
+          "notify": "Invia gli avvisi a",
+          "ai_entity": "IA che legge le email"
+        },
+        "data_description": {
+          "reading": "Puoi cambiare idea quando vuoi.",
+          "voice": "Chiunque in casa potrà chiedere di queste email all'assistente vocale.",
+          "notify": "I telefoni compaiono qui quando hanno l'app di Home Assistant.",
+          "ai_entity": "Vede il testo delle tue email. Scegli un'IA locale se non devono uscire di casa."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nuova password",
+        "description": "**{email}** rifiuta la password salvata. Se è una password per le app, creane una nuova.",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Server di posta",
+        "data": {
+          "host": "Server IMAP",
+          "port": "Porta",
+          "security": "Sicurezza",
+          "username": "Nome utente",
+          "password": "Password",
+          "verify_ssl": "Controlla il certificato"
+        },
+        "data_description": {
+          "password": "Lascia vuoto per tenere quella attuale.",
+          "verify_ssl": "Disattiva solo per un server in casa con un certificato proprio, come Proton Mail Bridge."
+        }
+      }
+    },
+    "error": {
+      "invalid_email": "Non sembra un indirizzo email.",
+      "invalid_auth": "La password è stata rifiutata. Controlla che sia una password per le app, se il tuo provider la richiede.",
+      "cannot_connect": "Il server di posta non risponde. Controlla il nome e la porta.",
+      "oauth_only": "Outlook, Hotmail e Microsoft 365 non accettano più password, nemmeno quelle per le app. Inoltra le email a un'altra casella e aggiungi quella.",
+      "no_imap": "Questo provider lascia leggere la posta solo alle sue app. Inoltra le email a un'altra casella e aggiungi quella.",
+      "choose_reading": "Scegli cosa può leggere l'IA."
+    },
+    "abort": {
+      "already_configured": "Questa casella è già seguita.",
+      "reauth_successful": "La nuova password funziona.",
+      "reconfigure_successful": "Il server di posta è stato modificato."
+    },
+    "create_entry": {
+      "in_menu": "Vigimail ora è nel menu a sinistra. Sta facendo conoscenza con le tue email: la tua giornata sarà lì fra pochi minuti."
+    }
+  },
+  "config_subentries": {
+    "watch": {
+      "entry_type": "Sorveglianza",
+      "initiate_flow": {
+        "user": "Aggiungi una sorveglianza",
+        "reconfigure": "Modifica la sorveglianza"
+      },
+      "step": {
+        "user": {
+          "title": "Cosa devo tenere d'occhio?",
+          "description": "Dillo con parole tue. Per esempio:\n- Metti le consegne della spesa nel calendario\n- Tieni d'occhio le interruzioni di corrente previste\n- Tieni d'occhio i giorni senza scuola\n- Avvisami se il mio NAS smette di inviare il rapporto di backup\n- Avvisami se la bolletta della luce aumenta di oltre il 10%",
+          "data": {
+            "instruction": "La tua richiesta"
+          },
+          "data_description": {
+            "instruction": "Guardo nella tua casella e ti mostro cosa ho trovato prima di iniziare."
+          }
+        },
+        "no_ai": {
+          "title": "Per leggere le email serve un'IA",
+          "description": "Home Assistant non ha ancora un'IA. Due scelte comuni:\n- [Google Gemini]({gemini_url}), con una chiave gratuita\n- [Ollama]({ollama_url}), sul tuo computer, così nulla esce di casa\n\nSenza IA posso comunque avvisarti quando un'email non arriva.",
+          "menu_options": {
+            "user": "Ho aggiunto un'IA, continua",
+            "manual": "Continua senza IA"
+          }
+        },
+        "review": {
+          "title": "{name}",
+          "description": "{plan}\n\n**Email trovate**\n{emails}\n\n{reading}",
+          "menu_options": {
+            "save": "Va bene, inizia",
+            "adjust": "Regola",
+            "rephrase": "Dillo in un altro modo"
+          }
+        },
+        "review_empty": {
+          "title": "{name}",
+          "description": "{plan}\n\nNegli ultimi 12 mesi non ho trovato email di questo tipo. {emails}",
+          "menu_options": {
+            "adjust": "Scelgo io le email",
+            "rephrase": "Dillo in un altro modo",
+            "save": "Inizia lo stesso"
+          }
+        },
+        "adjust": {
+          "title": "Quali email?",
+          "description": "Un'email viene seguita quando corrispondono sia il mittente sia l'oggetto. Un campo vuoto accetta tutto.",
+          "data": {
+            "name": "Nome",
+            "kind": "Cosa farne",
+            "instruction": "Cosa cercare",
+            "senders": "Mittenti",
+            "subjects": "Parole dell'oggetto",
+            "keywords": "Parole dell'email",
+            "exclude": "Parole da ignorare",
+            "read_pdf": "Leggi anche gli allegati PDF"
+          },
+          "data_description": {
+            "instruction": "Guida l'IA, con parole tue.",
+            "senders": "Una parte dell'indirizzo o del nome. Ne basta uno.",
+            "subjects": "Ne basta una.",
+            "keywords": "Ne basta una, nell'oggetto o nel testo.",
+            "exclude": "Un'email con una di queste parole nell'oggetto o nel mittente viene lasciata da parte."
+          }
+        },
+        "details": {
+          "title": "Quando devo avvisarti?",
+          "data": {
+            "min_change": "Ignora variazioni inferiori a",
+            "only_increase": "Avvisami solo degli aumenti",
+            "remind_days": "Ricordamelo, giorni prima",
+            "period": "Somma su",
+            "limit": "Avvisami oltre questo importo",
+            "summary": "Dimmi il totale alla fine",
+            "language": "Lingua degli avvisi"
+          },
+          "data_description": {
+            "min_change": "Le piccole variazioni si sommano: il confronto è con l'ultimo valore che ti ho detto.",
+            "remind_days": "Lascia vuoto se le date servono solo alla tua casa.",
+            "limit": "0 per nessun limite."
+          },
+          "sections": {
+            "missing": {
+              "name": "Se l'email non arriva",
+              "data": {
+                "expect": "Cosa fare",
+                "expect_day": "Giorno del mese previsto",
+                "expect_grace": "Giorni di tolleranza",
+                "expect_days": "Giorni senza email"
+              },
+              "data_description": {
+                "expect_day": "Per un'email che arriva in un giorno preciso.",
+                "expect_grace": "Per un'email che arriva in un giorno preciso.",
+                "expect_days": "Per un lungo silenzio."
+              }
+            },
+            "schedule": {
+              "name": "Quando leggere le email",
+              "data": {
+                "frequency": "Quanto spesso",
+                "weekday": "Giorno della settimana",
+                "month_day": "Giorno del mese",
+                "at": "Ora"
+              },
+              "data_description": {
+                "frequency": "Leggere meno spesso non fa risparmiare richieste all'IA: vengono lette solo le email nuove.",
+                "weekday": "Per una volta a settimana.",
+                "month_day": "Per una volta al mese.",
+                "at": "È anche l'ora dei promemoria e degli avvisi di email mancanti."
+              }
+            }
+          }
+        }
+      },
+      "progress": {
+        "think": "Leggo la tua richiesta, poi guardo nella tua casella. Può volerci un minuto…",
+        "search": "Guardo nella tua casella…"
+      },
+      "error": {
+        "too_short": "Dimmi qualcosa in più.",
+        "no_filter": "Indica almeno un mittente, una parola dell'oggetto o una parola dell'email.",
+        "ai_missing": "Nessuna IA disponibile.",
+        "ai_down": "L'IA non ha risposto. Riprova tra un minuto. I piani gratuiti limitano le richieste al minuto.",
+        "ai_unclear": "La risposta dell'IA è inutilizzabile. Riprova, o dillo in un altro modo.",
+        "cannot_connect": "Il server di posta non risponde. Riprova tra un minuto."
+      },
+      "abort": {
+        "mailbox_not_ready": "Questa casella non è collegata. Sistemala prima, poi aggiungi la sorveglianza.",
+        "reconfigure_successful": "La sorveglianza è stata modificata."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Impostazioni",
+        "data": {
+          "reading": "Cosa può leggere l'IA?",
+          "voice": "Rispondere alle mie domande a voce",
+          "language": "Lingua di Vigimail",
+          "notify": "Invia gli avvisi a",
+          "ai_entity": "IA che legge le email",
+          "daily_limit": "Richieste all'IA al giorno, al massimo",
+          "poll_minutes": "Cerca nuove email ogni",
+          "mask_private": "Nascondi all'IA i numeri di conto e di carta"
+        },
+        "data_description": {
+          "reading": "Puoi cambiare idea quando vuoi.",
+          "voice": "Chiunque in casa potrà chiedere di queste email all'assistente vocale.",
+          "language": "Per le novità del giorno e i riassunti. Quella della pagina, a meno che tu ne scelga un'altra.",
+          "ai_entity": "Lascia vuoto per usare l'IA preferita da Home Assistant. Scegli un'IA locale se le tue email non devono uscire di casa.",
+          "daily_limit": "Oltre il limite, le email aspettano il giorno dopo.",
+          "poll_minutes": "Cercare nuove email non usa nessuna IA."
+        }
+      }
+    }
+  },
+  "selector": {
+    "security": {
+      "options": {
+        "ssl": "SSL/TLS (consigliato)",
+        "starttls": "STARTTLS",
+        "none": "Nessuna"
+      }
+    },
+    "kind": {
+      "options": {
+        "change": "Avvisami quando un valore cambia",
+        "event": "Avvisami quando viene annunciato qualcosa",
+        "absence": "Avvisami quando l'email non arriva",
+        "dates": "Metti le date in un calendario",
+        "total": "Somma gli importi"
+      }
+    },
+    "frequency": {
+      "options": {
+        "asap": "Appena arrivano",
+        "daily": "Una volta al giorno",
+        "weekly": "Una volta a settimana",
+        "monthly": "Una volta al mese"
+      }
+    },
+    "expect": {
+      "options": {
+        "never": "Non dire nulla",
+        "month_day": "Avvisami, arriva in un giorno preciso del mese",
+        "silence": "Avvisami dopo un lungo silenzio"
+      }
+    },
+    "period": {
+      "options": {
+        "month": "Un mese",
+        "year": "Un anno"
+      }
+    },
+    "weekday": {
+      "options": {
+        "0": "Lunedì",
+        "1": "Martedì",
+        "2": "Mercoledì",
+        "3": "Giovedì",
+        "4": "Venerdì",
+        "5": "Sabato",
+        "6": "Domenica"
+      }
+    },
+    "reading": {
+      "options": {
+        "everything": "Tutte le mie email, tranne la pubblicità. La mia casa conosce la mia giornata e risponde alle mie domande.",
+        "watches": "Solo le email che le chiedo di tenere d'occhio."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "alert": {
+        "name": "Avviso",
+        "state": {
+          "off": "Tutto tranquillo",
+          "on": "Da guardare"
+        }
+      },
+      "connected": {
+        "name": "Connessione"
+      }
+    },
+    "button": {
+      "check_now": {
+        "name": "Controlla ora"
+      },
+      "dismiss": {
+        "name": "Chiudi l'avviso"
+      }
+    },
+    "event": {
+      "alert": {
+        "name": "Ultimo avviso",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "changed": "Cambiato",
+              "new_item": "Nuovo",
+              "happened": "Annunciato",
+              "missing": "Mancante",
+              "scheduled": "Previsto",
+              "cancelled": "Annullato",
+              "due": "In arrivo",
+              "limit": "Limite superato",
+              "summary": "Bilancio",
+              "unreadable": "Illeggibile"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "ai_calls": {
+        "name": "Richieste all'IA oggi",
+        "unit_of_measurement": "richieste"
+      },
+      "last_check": {
+        "name": "Ultimo controllo"
+      },
+      "last_email": {
+        "name": "Ultima email"
+      },
+      "last_event": {
+        "name": "Ultimo annuncio"
+      },
+      "next_date": {
+        "name": "Prossima data"
+      },
+      "status": {
+        "name": "Stato",
+        "state": {
+          "ok": "Sorveglia",
+          "starting": "In avvio",
+          "waiting_ai": "Aspetta l'IA",
+          "no_mail": "Ancora nessuna email"
+        }
+      },
+      "total": {
+        "name": "Totale"
+      },
+      "value": {
+        "name": "Valore"
+      },
+      "waiting": {
+        "name": "In attesa"
+      },
+      "day": {
+        "name": "Novità del giorno"
+      }
+    }
+  },
+  "services": {
+    "ask": {
+      "name": "Chiedere alle email",
+      "description": "Risponde a una domanda con le email: quando arriva un pacco, l'ora di un appuntamento, l'importo di una bolletta.",
+      "fields": {
+        "question": {
+          "name": "Domanda",
+          "description": "Cosa vuoi sapere, con parole tue."
+        },
+        "mailbox": {
+          "name": "Casella",
+          "description": "Serve solo se ne segui più di una."
+        }
+      }
+    },
+    "news": {
+      "name": "Novità del giorno",
+      "description": "Scrive cosa conta oggi secondo le email, pronto da dire a voce.",
+      "fields": {
+        "mailbox": {
+          "name": "Casella",
+          "description": "Serve solo se ne segui più di una."
+        }
+      }
+    },
+    "add_watch": {
+      "name": "Aggiungi una sorveglianza",
+      "description": "Crea una sorveglianza da una frase.",
+      "fields": {
+        "instruction": {
+          "name": "Richiesta",
+          "description": "Cosa tenere d'occhio, con parole tue."
+        },
+        "mailbox": {
+          "name": "Casella",
+          "description": "Serve solo se ne segui più di una."
+        }
+      }
+    },
+    "check_now": {
+      "name": "Controlla ora",
+      "description": "Cerca nuove email senza aspettare il prossimo controllo.",
+      "fields": {
+        "mailbox": {
+          "name": "Casella",
+          "description": "Serve solo se ne segui più di una."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "La casella rifiuta la password."
+    },
+    "busy": {
+      "message": "La casella per ora rifiuta l'accesso."
+    },
+    "cannot_connect": {
+      "message": "Il server di posta non risponde: {error}"
+    },
+    "which_mailbox": {
+      "message": "Sono seguite più caselle. Scegline una."
+    },
+    "mailbox_not_ready": {
+      "message": "Nessuna casella è collegata."
+    },
+    "no_ai": {
+      "message": "Home Assistant non ha un'IA per leggere le email."
+    },
+    "ai_failed": {
+      "message": "L'IA non è riuscita ad aiutare: {error}"
+    },
+    "no_voice": {
+      "message": "Home Assistant non ha ancora una voce. Aggiungi un'integrazione di sintesi vocale, come Google Translate."
+    }
+  },
+  "issues": {
+    "ai_missing": {
+      "title": "Vigimail non ha un'IA per leggere le email",
+      "description": "Ci sono email in attesa in {mailbox}. Aggiungi un'IA in Impostazioni > Dispositivi e servizi, come Google Gemini o Ollama, oppure scegline una nelle impostazioni di Vigimail. La lettura riprenderà da sola."
+    },
+    "ai_down": {
+      "title": "L'IA di Vigimail non risponde",
+      "description": "Ci sono email in attesa in {mailbox}. L'ultimo errore è stato: {error}\n\nVigimail continua a provare. Se dura, controlla la chiave e la quota della tua IA."
+    },
+    "daily_limit": {
+      "title": "Vigimail ha raggiunto il limite di oggi",
+      "description": "Oggi l'IA ha risposto a {limit} richieste per {mailbox}. Le altre email saranno lette domani. Puoi alzare il limite nelle impostazioni di Vigimail."
+    }
+  }
+}

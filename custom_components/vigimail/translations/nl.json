@@ -1,0 +1,511 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Je mailbox",
+        "description": "Vigimail leest alleen. Het verstuurt, verplaatst en verwijdert geen e-mail, en markeert er geen als gelezen.",
+        "data": {
+          "email": "E-mailadres"
+        },
+        "data_description": {
+          "email": "Gmail, iCloud, Yahoo, je internetprovider, je eigen domein… De mailserver wordt voor je gevonden."
+        }
+      },
+      "password_google": {
+        "title": "App-wachtwoord van Google",
+        "description": "Google wil een wachtwoord dat speciaal hiervoor is gemaakt, niet je gewone.\n\n1. Open de [app-wachtwoorden van Google]({google_url}). Is de pagina niet beschikbaar, zet dan eerst verificatie in twee stappen aan.\n2. Maak een wachtwoord met de naam Vigimail.\n3. Plak de 16 letters hier.\n\nMailbox: **{email}**",
+        "data": {
+          "password": "App-wachtwoord"
+        },
+        "data_description": {
+          "password": "Het blijft in je Home Assistant. Je kunt het bij Google altijd intrekken."
+        }
+      },
+      "password_apple": {
+        "title": "App-specifiek wachtwoord van Apple",
+        "description": "Apple wil een wachtwoord dat speciaal hiervoor is gemaakt, niet je gewone.\n\n1. Open [je Apple-account]({apple_url}) en ga naar App-specifieke wachtwoorden.\n2. Maak een wachtwoord met de naam Vigimail.\n3. Plak het hier.\n\nMailbox: **{email}**",
+        "data": {
+          "password": "App-specifiek wachtwoord"
+        },
+        "data_description": {
+          "password": "Het blijft in je Home Assistant. Je kunt het bij Apple altijd intrekken."
+        }
+      },
+      "password_yahoo": {
+        "title": "App-wachtwoord van Yahoo",
+        "description": "Yahoo wil een wachtwoord dat speciaal hiervoor is gemaakt, niet je gewone.\n\n1. Open [de beveiliging van je Yahoo-account]({yahoo_url}) en maak een app-wachtwoord.\n2. Noem het Vigimail.\n3. Plak het hier.\n\nMailbox: **{email}**",
+        "data": {
+          "password": "App-wachtwoord"
+        },
+        "data_description": {
+          "password": "Het blijft in je Home Assistant. Je kunt het bij Yahoo altijd intrekken."
+        }
+      },
+      "password_other": {
+        "title": "Wachtwoord",
+        "description": "Het wachtwoord van **{email}**.\n\nGebruikt je provider verificatie in twee stappen, maak dan een app-wachtwoord in de beveiligingsinstellingen van je mailbox en plak het hier. Sta bij GMX en WEB.DE eerst IMAP toe in de instellingen van je mailbox.",
+        "data": {
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "password": "Het blijft in je Home Assistant."
+        }
+      },
+      "server": {
+        "title": "Mailserver",
+        "description": "De mailserver is niet automatisch gevonden. Hij staat op de hulppagina's van je provider onder IMAP. Vul bij Proton Mail de computer in waarop Proton Mail Bridge draait, en het wachtwoord dat Bridge toont.",
+        "data": {
+          "host": "IMAP-server",
+          "port": "Poort",
+          "security": "Beveiliging",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "verify_ssl": "Certificaat controleren"
+        },
+        "data_description": {
+          "username": "Vaak je volledige e-mailadres.",
+          "password": "Laat leeg om het zojuist ingevoerde te houden.",
+          "verify_ssl": "Alleen uitzetten voor een server bij je thuis met een eigen certificaat, zoals Proton Mail Bridge."
+        }
+      },
+      "preferences": {
+        "title": "Wat mag Vigimail doen?",
+        "data": {
+          "reading": "Wat mag de AI lezen?",
+          "voice": "Mijn vragen hardop beantwoorden",
+          "notify": "Meldingen sturen naar",
+          "ai_entity": "AI die de e-mails leest"
+        },
+        "data_description": {
+          "reading": "Je kunt je altijd bedenken.",
+          "voice": "Iedereen in huis kan de spraakassistent dan naar deze e-mails vragen.",
+          "notify": "Telefoons verschijnen hier zodra de Home Assistant-app erop staat.",
+          "ai_entity": "Die ziet de tekst van je e-mails. Kies een lokale AI als ze je huis niet mogen verlaten."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nieuw wachtwoord",
+        "description": "**{email}** weigert het opgeslagen wachtwoord. Is het een app-wachtwoord, maak dan een nieuw.",
+        "data": {
+          "password": "Wachtwoord"
+        }
+      },
+      "reconfigure": {
+        "title": "Mailserver",
+        "data": {
+          "host": "IMAP-server",
+          "port": "Poort",
+          "security": "Beveiliging",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "verify_ssl": "Certificaat controleren"
+        },
+        "data_description": {
+          "password": "Laat leeg om het huidige te houden.",
+          "verify_ssl": "Alleen uitzetten voor een server bij je thuis met een eigen certificaat, zoals Proton Mail Bridge."
+        }
+      }
+    },
+    "error": {
+      "invalid_email": "Dit lijkt geen e-mailadres.",
+      "invalid_auth": "Het wachtwoord is geweigerd. Controleer of het een app-wachtwoord is als je provider dat vraagt.",
+      "cannot_connect": "De mailserver antwoordt niet. Controleer de naam en de poort.",
+      "oauth_only": "Outlook, Hotmail en Microsoft 365 accepteren geen wachtwoorden meer, ook geen app-wachtwoorden. Stuur de e-mails door naar een andere mailbox en voeg die toe.",
+      "no_imap": "Bij deze provider kunnen alleen de eigen apps de mail lezen. Stuur de e-mails door naar een andere mailbox en voeg die toe.",
+      "choose_reading": "Kies wat de AI mag lezen."
+    },
+    "abort": {
+      "already_configured": "Deze mailbox wordt al gevolgd.",
+      "reauth_successful": "Het nieuwe wachtwoord werkt.",
+      "reconfigure_successful": "De mailserver is gewijzigd."
+    },
+    "create_entry": {
+      "in_menu": "Vigimail staat nu links in het menu. Het leert je e-mails kennen: je dag staat daar over een paar minuten."
+    }
+  },
+  "config_subentries": {
+    "watch": {
+      "entry_type": "Bewaking",
+      "initiate_flow": {
+        "user": "Bewaking toevoegen",
+        "reconfigure": "Bewaking wijzigen"
+      },
+      "step": {
+        "user": {
+          "title": "Waar moet ik op letten?",
+          "description": "Zeg het in je eigen woorden. Bijvoorbeeld:\n- Zet de bezorging van mijn boodschappen in de agenda\n- Let op geplande stroomonderbrekingen\n- Let op dagen zonder school\n- Laat het me weten als mijn NAS geen back-uprapport meer stuurt\n- Laat het me weten als mijn energierekening meer dan 10% stijgt",
+          "data": {
+            "instruction": "Je verzoek"
+          },
+          "data_description": {
+            "instruction": "Ik kijk in je mailbox en laat zien wat ik heb gevonden voordat er iets begint."
+          }
+        },
+        "no_ai": {
+          "title": "Om e-mails te lezen is een AI nodig",
+          "description": "Home Assistant heeft nog geen AI. Twee populaire keuzes:\n- [Google Gemini]({gemini_url}), met een gratis sleutel\n- [Ollama]({ollama_url}), op je eigen computer, zodat niets het huis verlaat\n\nZonder AI kan ik je nog steeds waarschuwen als een e-mail niet komt.",
+          "menu_options": {
+            "user": "Ik heb een AI toegevoegd, verder",
+            "manual": "Verder zonder AI"
+          }
+        },
+        "review": {
+          "title": "{name}",
+          "description": "{plan}\n\n**Gevonden e-mails**\n{emails}\n\n{reading}",
+          "menu_options": {
+            "save": "Goed zo, begin maar",
+            "adjust": "Aanpassen",
+            "rephrase": "Anders zeggen"
+          }
+        },
+        "review_empty": {
+          "title": "{name}",
+          "description": "{plan}\n\nIk heb de afgelopen 12 maanden geen e-mail van dit soort gevonden. {emails}",
+          "menu_options": {
+            "adjust": "Zelf de e-mails kiezen",
+            "rephrase": "Anders zeggen",
+            "save": "Toch beginnen"
+          }
+        },
+        "adjust": {
+          "title": "Welke e-mails?",
+          "description": "Een e-mail wordt gevolgd als de afzender en het onderwerp allebei kloppen. Een leeg veld laat alles toe.",
+          "data": {
+            "name": "Naam",
+            "kind": "Wat ermee te doen",
+            "instruction": "Waar moet ik naar zoeken",
+            "senders": "Afzenders",
+            "subjects": "Woorden in het onderwerp",
+            "keywords": "Woorden in de e-mail",
+            "exclude": "Woorden om te negeren",
+            "read_pdf": "Ook pdf-bijlagen lezen"
+          },
+          "data_description": {
+            "instruction": "Stuurt de AI, in je eigen woorden.",
+            "senders": "Een deel van het adres of van de naam. Eén is genoeg.",
+            "subjects": "Eén is genoeg.",
+            "keywords": "Eén is genoeg, in het onderwerp of in de tekst.",
+            "exclude": "Een e-mail met een van deze woorden in het onderwerp of de afzender wordt overgeslagen."
+          }
+        },
+        "details": {
+          "title": "Wanneer moet ik iets zeggen?",
+          "data": {
+            "min_change": "Veranderingen negeren onder",
+            "only_increase": "Alleen verhogingen melden",
+            "remind_days": "Herinner me, dagen vooraf",
+            "period": "Optellen over",
+            "limit": "Waarschuw me boven dit bedrag",
+            "summary": "Vertel me aan het eind het totaal",
+            "language": "Taal van de meldingen"
+          },
+          "data_description": {
+            "min_change": "Kleine stappen tellen op: er wordt vergeleken met de laatste waarde die ik je vertelde.",
+            "remind_days": "Laat leeg als de datums alleen voor je huis zijn.",
+            "limit": "0 voor geen limiet."
+          },
+          "sections": {
+            "missing": {
+              "name": "Als de e-mail niet komt",
+              "data": {
+                "expect": "Wat te doen",
+                "expect_day": "Verwachte dag van de maand",
+                "expect_grace": "Dagen speling",
+                "expect_days": "Dagen zonder e-mail"
+              },
+              "data_description": {
+                "expect_day": "Voor een e-mail die op een vaste dag komt.",
+                "expect_grace": "Voor een e-mail die op een vaste dag komt.",
+                "expect_days": "Voor een lange stilte."
+              }
+            },
+            "schedule": {
+              "name": "Wanneer de e-mails worden gelezen",
+              "data": {
+                "frequency": "Hoe vaak",
+                "weekday": "Dag van de week",
+                "month_day": "Dag van de maand",
+                "at": "Tijd"
+              },
+              "data_description": {
+                "frequency": "Minder vaak lezen bespaart geen AI-verzoeken: alleen nieuwe e-mails worden gelezen.",
+                "weekday": "Voor één keer per week.",
+                "month_day": "Voor één keer per maand.",
+                "at": "Ook de tijd van herinneringen en van meldingen over ontbrekende e-mails."
+              }
+            }
+          }
+        }
+      },
+      "progress": {
+        "think": "Ik lees je verzoek en kijk daarna in je mailbox. Dit kan een minuut duren…",
+        "search": "Ik kijk in je mailbox…"
+      },
+      "error": {
+        "too_short": "Vertel me wat meer.",
+        "no_filter": "Geef minstens een afzender, een woord in het onderwerp of een woord in de e-mail.",
+        "ai_missing": "Er is geen AI beschikbaar.",
+        "ai_down": "De AI heeft niet geantwoord. Probeer het over een minuut opnieuw. Gratis abonnementen beperken het aantal verzoeken per minuut.",
+        "ai_unclear": "Het antwoord van de AI is onbruikbaar. Probeer het opnieuw, of zeg het anders.",
+        "cannot_connect": "De mailserver antwoordt niet. Probeer het over een minuut opnieuw."
+      },
+      "abort": {
+        "mailbox_not_ready": "Deze mailbox is niet verbonden. Los dat eerst op en voeg daarna de bewaking toe.",
+        "reconfigure_successful": "De bewaking is gewijzigd."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Instellingen",
+        "data": {
+          "reading": "Wat mag de AI lezen?",
+          "voice": "Mijn vragen hardop beantwoorden",
+          "language": "Taal van Vigimail",
+          "notify": "Meldingen sturen naar",
+          "ai_entity": "AI die de e-mails leest",
+          "daily_limit": "AI-verzoeken per dag, hoogstens",
+          "poll_minutes": "Nieuwe e-mails zoeken elke",
+          "mask_private": "Rekening- en kaartnummers verbergen voor de AI"
+        },
+        "data_description": {
+          "reading": "Je kunt je altijd bedenken.",
+          "voice": "Iedereen in huis kan de spraakassistent dan naar deze e-mails vragen.",
+          "language": "Voor het nieuws van de dag en de samenvattingen. Die van de pagina, tenzij je een andere kiest.",
+          "ai_entity": "Laat leeg om de AI te gebruiken die Home Assistant verkiest. Kies een lokale AI als je e-mails het huis niet mogen verlaten.",
+          "daily_limit": "E-mails boven de limiet wachten tot de volgende dag.",
+          "poll_minutes": "Zoeken naar nieuwe e-mails gebruikt geen AI."
+        }
+      }
+    }
+  },
+  "selector": {
+    "security": {
+      "options": {
+        "ssl": "SSL/TLS (aanbevolen)",
+        "starttls": "STARTTLS",
+        "none": "Geen"
+      }
+    },
+    "kind": {
+      "options": {
+        "change": "Waarschuwen als een waarde verandert",
+        "event": "Waarschuwen als er iets wordt aangekondigd",
+        "absence": "Waarschuwen als de e-mail niet komt",
+        "dates": "De datums in een agenda zetten",
+        "total": "De bedragen optellen"
+      }
+    },
+    "frequency": {
+      "options": {
+        "asap": "Zodra ze binnenkomen",
+        "daily": "Eén keer per dag",
+        "weekly": "Eén keer per week",
+        "monthly": "Eén keer per maand"
+      }
+    },
+    "expect": {
+      "options": {
+        "never": "Niets zeggen",
+        "month_day": "Waarschuwen, hij komt op een vaste dag van de maand",
+        "silence": "Waarschuwen na een lange stilte"
+      }
+    },
+    "period": {
+      "options": {
+        "month": "Een maand",
+        "year": "Een jaar"
+      }
+    },
+    "weekday": {
+      "options": {
+        "0": "Maandag",
+        "1": "Dinsdag",
+        "2": "Woensdag",
+        "3": "Donderdag",
+        "4": "Vrijdag",
+        "5": "Zaterdag",
+        "6": "Zondag"
+      }
+    },
+    "reading": {
+      "options": {
+        "everything": "Al mijn e-mails, behalve reclame. Mijn huis kent mijn dag en beantwoordt mijn vragen.",
+        "watches": "Alleen de e-mails waar het op moet letten."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "alert": {
+        "name": "Melding",
+        "state": {
+          "off": "Alles rustig",
+          "on": "Even kijken"
+        }
+      },
+      "connected": {
+        "name": "Verbinding"
+      }
+    },
+    "button": {
+      "check_now": {
+        "name": "Nu controleren"
+      },
+      "dismiss": {
+        "name": "Melding sluiten"
+      }
+    },
+    "event": {
+      "alert": {
+        "name": "Laatste melding",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "changed": "Veranderd",
+              "new_item": "Nieuw",
+              "happened": "Aangekondigd",
+              "missing": "Ontbreekt",
+              "scheduled": "Gepland",
+              "cancelled": "Geannuleerd",
+              "due": "Binnenkort",
+              "limit": "Limiet overschreden",
+              "summary": "Overzicht",
+              "unreadable": "Onleesbaar"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "ai_calls": {
+        "name": "AI-verzoeken vandaag",
+        "unit_of_measurement": "verzoeken"
+      },
+      "last_check": {
+        "name": "Laatste controle"
+      },
+      "last_email": {
+        "name": "Laatste e-mail"
+      },
+      "last_event": {
+        "name": "Laatste aankondiging"
+      },
+      "next_date": {
+        "name": "Volgende datum"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "ok": "Let op",
+          "starting": "Begint",
+          "waiting_ai": "Wacht op de AI",
+          "no_mail": "Nog geen e-mail"
+        }
+      },
+      "total": {
+        "name": "Totaal"
+      },
+      "value": {
+        "name": "Waarde"
+      },
+      "waiting": {
+        "name": "Wacht op mij"
+      },
+      "day": {
+        "name": "Nieuws van de dag"
+      }
+    }
+  },
+  "services": {
+    "ask": {
+      "name": "De e-mails vragen",
+      "description": "Beantwoordt een vraag met de e-mails: wanneer een pakket komt, het tijdstip van een afspraak, het bedrag van een rekening.",
+      "fields": {
+        "question": {
+          "name": "Vraag",
+          "description": "Wat je wilt weten, in je eigen woorden."
+        },
+        "mailbox": {
+          "name": "Mailbox",
+          "description": "Alleen nodig als je er meerdere volgt."
+        }
+      }
+    },
+    "news": {
+      "name": "Nieuws van de dag",
+      "description": "Schrijft wat er vandaag volgens de e-mails toe doet, klaar om voor te lezen.",
+      "fields": {
+        "mailbox": {
+          "name": "Mailbox",
+          "description": "Alleen nodig als je er meerdere volgt."
+        }
+      }
+    },
+    "add_watch": {
+      "name": "Bewaking toevoegen",
+      "description": "Maakt een bewaking van een zin.",
+      "fields": {
+        "instruction": {
+          "name": "Verzoek",
+          "description": "Waar op gelet moet worden, in je eigen woorden."
+        },
+        "mailbox": {
+          "name": "Mailbox",
+          "description": "Alleen nodig als je er meerdere volgt."
+        }
+      }
+    },
+    "check_now": {
+      "name": "Nu controleren",
+      "description": "Zoekt nieuwe e-mails zonder op de volgende controle te wachten.",
+      "fields": {
+        "mailbox": {
+          "name": "Mailbox",
+          "description": "Alleen nodig als je er meerdere volgt."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "De mailbox weigert het wachtwoord."
+    },
+    "busy": {
+      "message": "De mailbox weigert voorlopig de aanmelding."
+    },
+    "cannot_connect": {
+      "message": "De mailserver antwoordt niet: {error}"
+    },
+    "which_mailbox": {
+      "message": "Er worden meerdere mailboxen gevolgd. Kies er een."
+    },
+    "mailbox_not_ready": {
+      "message": "Er is geen mailbox verbonden."
+    },
+    "no_ai": {
+      "message": "Home Assistant heeft geen AI om e-mails te lezen."
+    },
+    "ai_failed": {
+      "message": "De AI kon niet helpen: {error}"
+    },
+    "no_voice": {
+      "message": "Home Assistant heeft nog geen stem. Voeg een spraaksynthese toe, zoals Google Translate."
+    }
+  },
+  "issues": {
+    "ai_missing": {
+      "title": "Vigimail heeft geen AI om e-mails te lezen",
+      "description": "Er wachten e-mails in {mailbox}. Voeg een AI toe via Instellingen > Apparaten & diensten, zoals Google Gemini of Ollama, of kies er een in de instellingen van Vigimail. Het lezen gaat daarna vanzelf verder."
+    },
+    "ai_down": {
+      "title": "De AI van Vigimail antwoordt niet",
+      "description": "Er wachten e-mails in {mailbox}. De laatste fout was: {error}\n\nVigimail blijft het proberen. Duurt het lang, controleer dan de sleutel en het tegoed van je AI."
+    },
+    "daily_limit": {
+      "title": "Vigimail heeft de daglimiet bereikt",
+      "description": "De AI heeft vandaag {limit} verzoeken voor {mailbox} beantwoord. De overige e-mails worden morgen gelezen. Je kunt de limiet verhogen in de instellingen van Vigimail."
+    }
+  }
+}

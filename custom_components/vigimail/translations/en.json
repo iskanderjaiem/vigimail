@@ -1,0 +1,511 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Your mailbox",
+        "description": "Vigimail only reads. It never sends, moves, deletes or marks an email as read.",
+        "data": {
+          "email": "Email address"
+        },
+        "data_description": {
+          "email": "Gmail, iCloud, Yahoo, your internet provider, your own domain… The mail server is found for you."
+        }
+      },
+      "password_google": {
+        "title": "Google app password",
+        "description": "Google wants a password made just for this, not your usual one.\n\n1. Open [Google app passwords]({google_url}). If the page is not available, turn on 2-step verification first.\n2. Create a password named Vigimail.\n3. Paste the 16 letters here.\n\nMailbox: **{email}**",
+        "data": {
+          "password": "App password"
+        },
+        "data_description": {
+          "password": "It stays in your Home Assistant. You can revoke it at Google at any time."
+        }
+      },
+      "password_apple": {
+        "title": "Apple app-specific password",
+        "description": "Apple wants a password made just for this, not your usual one.\n\n1. Open [your Apple account]({apple_url}), then App-Specific Passwords.\n2. Create a password named Vigimail.\n3. Paste it here.\n\nMailbox: **{email}**",
+        "data": {
+          "password": "App-specific password"
+        },
+        "data_description": {
+          "password": "It stays in your Home Assistant. You can revoke it at Apple at any time."
+        }
+      },
+      "password_yahoo": {
+        "title": "Yahoo app password",
+        "description": "Yahoo wants a password made just for this, not your usual one.\n\n1. Open [your Yahoo account security]({yahoo_url}), then create an app password.\n2. Name it Vigimail.\n3. Paste it here.\n\nMailbox: **{email}**",
+        "data": {
+          "password": "App password"
+        },
+        "data_description": {
+          "password": "It stays in your Home Assistant. You can revoke it at Yahoo at any time."
+        }
+      },
+      "password_other": {
+        "title": "Password",
+        "description": "The password of **{email}**.\n\nIf your provider uses 2-step verification, create an app password in the security settings of your mailbox and paste it here. With GMX and WEB.DE, first allow IMAP in the settings of your mailbox.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "It stays in your Home Assistant."
+        }
+      },
+      "server": {
+        "title": "Mail server",
+        "description": "The mail server could not be found automatically. Your provider's help pages list it under IMAP. With Proton Mail, enter the computer where Proton Mail Bridge runs, and the password that Bridge shows.",
+        "data": {
+          "host": "IMAP server",
+          "port": "Port",
+          "security": "Security",
+          "username": "User name",
+          "password": "Password",
+          "verify_ssl": "Check the certificate"
+        },
+        "data_description": {
+          "username": "Often your whole email address.",
+          "password": "Leave it empty to keep the one you just typed.",
+          "verify_ssl": "Turn off only for a server at home with its own certificate, such as Proton Mail Bridge."
+        }
+      },
+      "preferences": {
+        "title": "What may Vigimail do?",
+        "data": {
+          "reading": "What may the AI read?",
+          "voice": "Answer my questions aloud",
+          "notify": "Send alerts to",
+          "ai_entity": "AI that reads the emails"
+        },
+        "data_description": {
+          "reading": "You can change your mind at any time.",
+          "voice": "Anybody at home can then ask the voice assistant about these emails.",
+          "notify": "Phones appear here once the Home Assistant app is installed on them.",
+          "ai_entity": "It sees the text of your emails. Pick a local one if they should not leave your home."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New password",
+        "description": "**{email}** refuses the saved password. If it is an app password, create a new one.",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Mail server",
+        "data": {
+          "host": "IMAP server",
+          "port": "Port",
+          "security": "Security",
+          "username": "User name",
+          "password": "Password",
+          "verify_ssl": "Check the certificate"
+        },
+        "data_description": {
+          "password": "Leave it empty to keep the current one.",
+          "verify_ssl": "Turn off only for a server at home with its own certificate, such as Proton Mail Bridge."
+        }
+      }
+    },
+    "error": {
+      "invalid_email": "This does not look like an email address.",
+      "invalid_auth": "The password was refused. Make sure it is an app password if your provider needs one.",
+      "cannot_connect": "The mail server does not answer. Check its name and port.",
+      "oauth_only": "Outlook, Hotmail and Microsoft 365 no longer accept passwords, not even app passwords. Forward the emails to follow to another mailbox, and add that one.",
+      "no_imap": "This provider only lets its own apps read the mail. Forward the emails to follow to another mailbox, and add that one.",
+      "choose_reading": "Please choose what the AI may read."
+    },
+    "abort": {
+      "already_configured": "This mailbox is already followed.",
+      "reauth_successful": "The new password works.",
+      "reconfigure_successful": "The mail server was changed."
+    },
+    "create_entry": {
+      "in_menu": "Vigimail is now in the menu on the left. It is getting to know your emails: your day will be there in a few minutes."
+    }
+  },
+  "config_subentries": {
+    "watch": {
+      "entry_type": "Watch",
+      "initiate_flow": {
+        "user": "Add a watch",
+        "reconfigure": "Change the watch"
+      },
+      "step": {
+        "user": {
+          "title": "What should I look out for?",
+          "description": "Say it in your own words. For example:\n- Put my grocery deliveries in the calendar\n- Look out for planned power cuts\n- Look out for days without school\n- Tell me if my NAS stops sending its backup report\n- Tell me when my electricity bill goes up by more than 10%",
+          "data": {
+            "instruction": "Your request"
+          },
+          "data_description": {
+            "instruction": "I look through your mailbox and show you what I found before anything starts."
+          }
+        },
+        "no_ai": {
+          "title": "An AI is needed to read emails",
+          "description": "Home Assistant has no AI yet. Two popular choices:\n- [Google Gemini]({gemini_url}), with a free key\n- [Ollama]({ollama_url}), on your own computer, so that nothing leaves your home\n\nWithout an AI, I can still tell you when an email does not arrive.",
+          "menu_options": {
+            "user": "I added an AI, continue",
+            "manual": "Continue without an AI"
+          }
+        },
+        "review": {
+          "title": "{name}",
+          "description": "{plan}\n\n**Emails found**\n{emails}\n\n{reading}",
+          "menu_options": {
+            "save": "Looks good, start",
+            "adjust": "Adjust",
+            "rephrase": "Say it differently"
+          }
+        },
+        "review_empty": {
+          "title": "{name}",
+          "description": "{plan}\n\nI found no such email over the last 12 months. {emails}",
+          "menu_options": {
+            "adjust": "Choose the emails myself",
+            "rephrase": "Say it differently",
+            "save": "Start anyway"
+          }
+        },
+        "adjust": {
+          "title": "Which emails?",
+          "description": "An email is followed when its sender and its subject both match. Fields left empty match everything.",
+          "data": {
+            "name": "Name",
+            "kind": "What to do with them",
+            "instruction": "What to look for",
+            "senders": "Senders",
+            "subjects": "Words in the subject",
+            "keywords": "Words in the email",
+            "exclude": "Words to ignore",
+            "read_pdf": "Also read PDF attachments"
+          },
+          "data_description": {
+            "instruction": "Guides the AI, in your own words.",
+            "senders": "Part of the address or of the name. One of them is enough.",
+            "subjects": "One of them is enough.",
+            "keywords": "One of them is enough, in the subject or in the text.",
+            "exclude": "An email with one of these words in its subject or sender is left out."
+          }
+        },
+        "details": {
+          "title": "When should I speak up?",
+          "data": {
+            "min_change": "Ignore changes under",
+            "only_increase": "Only tell me about increases",
+            "remind_days": "Remind me, days before",
+            "period": "Add up over",
+            "limit": "Tell me above this amount",
+            "summary": "Tell me the total at the end",
+            "language": "Language of the alerts"
+          },
+          "data_description": {
+            "min_change": "Small steps add up: the comparison stays with the last value I told you.",
+            "remind_days": "Leave it empty if the dates are only for your home.",
+            "limit": "0 for no limit."
+          },
+          "sections": {
+            "missing": {
+              "name": "If the email does not come",
+              "data": {
+                "expect": "What to do",
+                "expect_day": "Expected day of the month",
+                "expect_grace": "Days of tolerance",
+                "expect_days": "Days without an email"
+              },
+              "data_description": {
+                "expect_day": "For an email that comes on a certain day.",
+                "expect_grace": "For an email that comes on a certain day.",
+                "expect_days": "For a long silence."
+              }
+            },
+            "schedule": {
+              "name": "When to read the emails",
+              "data": {
+                "frequency": "How often",
+                "weekday": "Day of the week",
+                "month_day": "Day of the month",
+                "at": "Time of day"
+              },
+              "data_description": {
+                "frequency": "Reading less often does not save AI requests: only new emails are read.",
+                "weekday": "For once a week.",
+                "month_day": "For once a month.",
+                "at": "Also the time of reminders and of alerts about missing emails."
+              }
+            }
+          }
+        }
+      },
+      "progress": {
+        "think": "Reading your request, then looking through your mailbox. This can take a minute…",
+        "search": "Looking through your mailbox…"
+      },
+      "error": {
+        "too_short": "Tell me a little more.",
+        "no_filter": "Give at least a sender, a word in the subject or a word in the email.",
+        "ai_missing": "No AI is available.",
+        "ai_down": "The AI did not answer. Try again in a minute. Free plans limit the number of requests per minute.",
+        "ai_unclear": "The AI gave an unusable answer. Try again, or say it differently.",
+        "cannot_connect": "The mail server does not answer. Try again in a minute."
+      },
+      "abort": {
+        "mailbox_not_ready": "This mailbox is not connected. Fix it first, then add the watch.",
+        "reconfigure_successful": "The watch was changed."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "reading": "What may the AI read?",
+          "voice": "Answer my questions aloud",
+          "language": "Language of Vigimail",
+          "notify": "Send alerts to",
+          "ai_entity": "AI that reads the emails",
+          "daily_limit": "AI requests per day, at most",
+          "poll_minutes": "Look for new emails every",
+          "mask_private": "Hide bank account and card numbers from the AI"
+        },
+        "data_description": {
+          "reading": "You can change your mind at any time.",
+          "voice": "Anybody at home can then ask the voice assistant about these emails.",
+          "language": "For the news of the day and the summaries. The language of the page, unless you choose another one.",
+          "ai_entity": "Leave it empty to use the AI Home Assistant prefers. Pick a local AI if emails should not leave your home.",
+          "daily_limit": "Emails above the limit wait for the next day.",
+          "poll_minutes": "Looking for new emails uses no AI."
+        }
+      }
+    }
+  },
+  "selector": {
+    "security": {
+      "options": {
+        "ssl": "SSL/TLS (recommended)",
+        "starttls": "STARTTLS",
+        "none": "None"
+      }
+    },
+    "kind": {
+      "options": {
+        "change": "Tell me when a value changes",
+        "event": "Tell me when something is announced",
+        "absence": "Tell me when the email does not come",
+        "dates": "Put the dates in a calendar",
+        "total": "Add up the amounts"
+      }
+    },
+    "frequency": {
+      "options": {
+        "asap": "As soon as they arrive",
+        "daily": "Once a day",
+        "weekly": "Once a week",
+        "monthly": "Once a month"
+      }
+    },
+    "expect": {
+      "options": {
+        "never": "Say nothing",
+        "month_day": "Tell me, it comes on a certain day of the month",
+        "silence": "Tell me after a long silence"
+      }
+    },
+    "period": {
+      "options": {
+        "month": "A month",
+        "year": "A year"
+      }
+    },
+    "weekday": {
+      "options": {
+        "0": "Monday",
+        "1": "Tuesday",
+        "2": "Wednesday",
+        "3": "Thursday",
+        "4": "Friday",
+        "5": "Saturday",
+        "6": "Sunday"
+      }
+    },
+    "reading": {
+      "options": {
+        "everything": "All my emails, except advertisements. My home knows my day and answers my questions.",
+        "watches": "Only the emails I ask it to look out for."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "alert": {
+        "name": "Alert",
+        "state": {
+          "off": "All quiet",
+          "on": "Worth a look"
+        }
+      },
+      "connected": {
+        "name": "Connection"
+      }
+    },
+    "button": {
+      "check_now": {
+        "name": "Check now"
+      },
+      "dismiss": {
+        "name": "Dismiss the alert"
+      }
+    },
+    "event": {
+      "alert": {
+        "name": "Last alert",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "changed": "Changed",
+              "new_item": "New",
+              "happened": "Announced",
+              "missing": "Missing",
+              "scheduled": "Planned",
+              "cancelled": "Called off",
+              "due": "Coming up",
+              "limit": "Limit passed",
+              "summary": "Summary",
+              "unreadable": "Not readable"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "ai_calls": {
+        "name": "AI requests today",
+        "unit_of_measurement": "requests"
+      },
+      "last_check": {
+        "name": "Last check"
+      },
+      "last_email": {
+        "name": "Last email"
+      },
+      "last_event": {
+        "name": "Last announcement"
+      },
+      "next_date": {
+        "name": "Next date"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "ok": "Watching",
+          "starting": "Getting started",
+          "waiting_ai": "Waiting for the AI",
+          "no_mail": "No email yet"
+        }
+      },
+      "total": {
+        "name": "Total"
+      },
+      "value": {
+        "name": "Value"
+      },
+      "waiting": {
+        "name": "Waiting for me"
+      },
+      "day": {
+        "name": "News of the day"
+      }
+    }
+  },
+  "services": {
+    "ask": {
+      "name": "Ask the emails",
+      "description": "Answers a question with the emails: when a parcel comes, the hour of an appointment, the amount of a bill.",
+      "fields": {
+        "question": {
+          "name": "Question",
+          "description": "What you want to know, in your own words."
+        },
+        "mailbox": {
+          "name": "Mailbox",
+          "description": "Needed only when you follow several."
+        }
+      }
+    },
+    "news": {
+      "name": "News of the day",
+      "description": "Writes what matters today according to the emails, ready to be said aloud.",
+      "fields": {
+        "mailbox": {
+          "name": "Mailbox",
+          "description": "Needed only when you follow several."
+        }
+      }
+    },
+    "add_watch": {
+      "name": "Add a watch",
+      "description": "Creates a watch from a sentence.",
+      "fields": {
+        "instruction": {
+          "name": "Request",
+          "description": "What to keep an eye on, in your own words."
+        },
+        "mailbox": {
+          "name": "Mailbox",
+          "description": "Needed only when you follow several."
+        }
+      }
+    },
+    "check_now": {
+      "name": "Check now",
+      "description": "Looks for new emails without waiting for the next check.",
+      "fields": {
+        "mailbox": {
+          "name": "Mailbox",
+          "description": "Needed only when you follow several."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "The mailbox refuses the password."
+    },
+    "busy": {
+      "message": "The mailbox refused to sign in for now."
+    },
+    "cannot_connect": {
+      "message": "The mail server does not answer: {error}"
+    },
+    "which_mailbox": {
+      "message": "Several mailboxes are followed. Choose one."
+    },
+    "mailbox_not_ready": {
+      "message": "No mailbox is connected."
+    },
+    "no_ai": {
+      "message": "Home Assistant has no AI to read emails."
+    },
+    "ai_failed": {
+      "message": "The AI did not help: {error}"
+    },
+    "no_voice": {
+      "message": "Home Assistant has no voice yet. Add a text-to-speech integration, such as Google Translate."
+    }
+  },
+  "issues": {
+    "ai_missing": {
+      "title": "Vigimail has no AI to read emails",
+      "description": "Emails wait in {mailbox}. Add an AI in Settings > Devices & services, such as Google Gemini or Ollama, or choose one in the Vigimail settings. Reading starts again by itself."
+    },
+    "ai_down": {
+      "title": "The AI of Vigimail does not answer",
+      "description": "Emails wait in {mailbox}. The last error was: {error}\n\nVigimail keeps trying. If this lasts, check the key and the quota of your AI."
+    },
+    "daily_limit": {
+      "title": "Vigimail reached its daily limit",
+      "description": "The AI answered {limit} requests today for {mailbox}. The remaining emails will be read tomorrow. You can raise the limit in the Vigimail settings."
+    }
+  }
+}
