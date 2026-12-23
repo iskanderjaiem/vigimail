@@ -1,0 +1,15 @@
+name: Idea
+description: Something Vigimail could watch, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to tell Vigimail, in one sentence?
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: What the emails look like, without personal information.
