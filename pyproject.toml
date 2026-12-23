@@ -1,0 +1,40 @@
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "C4", "D", "E", "F", "I", "LOG", "N", "PERF", "PIE", "PLC", "PLE", "PLW", "PTH", "RET", "RUF", "S", "SIM", "T20", "TC", "TRY", "UP", "W"]
+ignore = [
+    "COM812", # The formatter decides
+    "D203",
+    "D213",
+    "D105",   # Magic methods speak for themselves
+    "PLW2901",
+    "S101",
+    "RUF001", # Typographic characters are data here
+    "RUF002",
+    "RUF003",
+    "TC001",  # Home Assistant evaluates annotations at runtime in places
+    "TC002",
+    "TC003",
+    "TRY003",
+    "TRY300",
+    "TRY301",
+]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+combine-as-imports = true
+known-first-party = ["homeassistant"]
+split-on-trailing-comma = false
+
+[tool.ruff.lint.per-file-ignores]
+"custom_components/vigimail/prompts.py" = ["E501"]
+"tests/*" = ["D", "S", "PLC", "TRY", "PLW"]
+"scripts/*" = ["D", "S", "T20", "PLC"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+norecursedirs = [".git"]
