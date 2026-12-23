@@ -1,0 +1,44 @@
+name: Something does not work
+description: Tell us what happened
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove names, amounts and addresses from what you paste here. The diagnostics file holds none.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: mailbox
+    attributes:
+      label: Mailbox
+      options: [Gmail, iCloud, Yahoo or AOL, Internet provider, Own domain, Other]
+    validations:
+      required: true
+  - type: input
+    id: ai
+    attributes:
+      label: AI
+      placeholder: Google Gemini, Ollama with Qwen 3…
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: Home Assistant 2026.12.3, Vigimail 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Settings > Devices & services > Vigimail > ⋮ > Download diagnostics. Drop the file here.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Settings > System > Logs, search for vigimail.
+      render: text
