@@ -1,0 +1,11 @@
+{
+  "domain": "demo_ai",
+  "name": "Demo AI",
+  "codeowners": [],
+  "dependencies": ["ai_task"],
+  "documentation": "https://github.com/iskanderjaiem/vigimail/blob/main/CONTRIBUTING.md",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "0.0.0"
+}
