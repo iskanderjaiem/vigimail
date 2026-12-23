@@ -1,0 +1,38 @@
+ask:
+  fields:
+    question:
+      required: true
+      example: "When does my parcel arrive?"
+      selector:
+        text:
+    mailbox:
+      selector:
+        config_entry:
+          integration: vigimail
+
+news:
+  fields:
+    mailbox:
+      selector:
+        config_entry:
+          integration: vigimail
+
+add_watch:
+  fields:
+    instruction:
+      required: true
+      example: "Look out for planned power cuts"
+      selector:
+        text:
+          multiline: true
+    mailbox:
+      selector:
+        config_entry:
+          integration: vigimail
+
+check_now:
+  fields:
+    mailbox:
+      selector:
+        config_entry:
+          integration: vigimail

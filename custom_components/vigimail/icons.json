@@ -1,0 +1,76 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "alert": {
+        "default": "mdi:email-check-outline",
+        "state": {
+          "on": "mdi:email-alert"
+        }
+      }
+    },
+    "button": {
+      "check_now": {
+        "default": "mdi:email-sync-outline"
+      },
+      "dismiss": {
+        "default": "mdi:check"
+      }
+    },
+    "calendar": {
+      "agenda": {
+        "default": "mdi:calendar-heart"
+      },
+      "calendar": {
+        "default": "mdi:calendar-clock"
+      }
+    },
+    "event": {
+      "alert": {
+        "default": "mdi:bell-outline"
+      }
+    },
+    "sensor": {
+      "ai_calls": {
+        "default": "mdi:creation-outline"
+      },
+      "day": {
+        "default": "mdi:weather-sunset-up"
+      },
+      "last_email": {
+        "default": "mdi:email-outline"
+      },
+      "last_event": {
+        "default": "mdi:email-newsletter"
+      },
+      "next_date": {
+        "default": "mdi:calendar-clock"
+      },
+      "status": {
+        "default": "mdi:eye-outline"
+      },
+      "total": {
+        "default": "mdi:sigma"
+      },
+      "value": {
+        "default": "mdi:receipt-text-outline"
+      },
+      "waiting": {
+        "default": "mdi:email-alert-outline"
+      }
+    }
+  },
+  "services": {
+    "add_watch": {
+      "service": "mdi:email-plus-outline"
+    },
+    "ask": {
+      "service": "mdi:comment-question-outline"
+    },
+    "check_now": {
+      "service": "mdi:email-sync-outline"
+    },
+    "news": {
+      "service": "mdi:weather-sunset-up"
+    }
+  }
+}

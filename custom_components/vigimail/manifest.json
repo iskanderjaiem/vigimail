@@ -1,0 +1,43 @@
+{
+  "domain": "vigimail",
+  "name": "Vigimail",
+  "after_dependencies": [
+    "assist_pipeline",
+    "automation",
+    "conversation",
+    "frontend",
+    "llm",
+    "mobile_app",
+    "panel_custom"
+  ],
+  "categories": [
+    "messaging_notifications.email_sms_calls",
+    "productivity_information"
+  ],
+  "codeowners": [
+    "@iskanderjaiem"
+  ],
+  "config_flow": true,
+  "connectivity": [
+    "cloud",
+    "network"
+  ],
+  "dependencies": [
+    "ai_task",
+    "http",
+    "persistent_notification",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/iskanderjaiem/vigimail",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/iskanderjaiem/vigimail/issues",
+  "loggers": [
+    "custom_components.vigimail",
+    "pypdf"
+  ],
+  "requirements": [
+    "pypdf>=6.0.0"
+  ],
+  "version": "0.1.0"
+}
