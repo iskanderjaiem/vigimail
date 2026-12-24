@@ -23,7 +23,7 @@ jobs:
             option: --oldest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - run: pipx install uv
       - run: python3 scripts/setup.py ${{ matrix.option }}
       - run: .venv/bin/ruff check
       - run: .venv/bin/ruff format --check
