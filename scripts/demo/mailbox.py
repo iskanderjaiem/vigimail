@@ -92,6 +92,36 @@ TEXTS = {
             "Your parcel has taken off",
             "Good news Alex!\nYour parcel left our loft and lands tomorrow.",
         ),
+        "delivered": (
+            "Parcel Pigeon <hello@parcelpigeon.example>",
+            "Your parcel has landed",
+            "Hello Alex,\nYour parcel has been delivered to your door.",
+        ),
+        "collect": (
+            "Parcel Pigeon <hello@parcelpigeon.example>",
+            "Your parcel is at the pick-up point",
+            "Hello Alex,\nYour parcel waits for you at the Corner Bakery until {later}.",
+        ),
+        "call": (
+            "Paper Boat Calendar <calendar@paperboat.example>",
+            "Invitation: project call",
+            "Video call with Maya\n{day}, between {start} and {end}\nJoin with your camera.",
+        ),
+        "school": (
+            "Oak School <office@oakschool.example>",
+            "School trip",
+            "Dear parents,\nThe trip to the museum starts at eight, rain or shine.",
+        ),
+        "camera": (
+            "Home recorder <recorder@home.example>",
+            "Camera lost",
+            "The garden camera is offline.",
+        ),
+        "internet": (
+            "Quick Fibre <billing@quickfibre.example>",
+            "Your internet bill for {month}",
+            "Hello Alex,\nAmount due: €{amount}\nWe will collect it on {later}.",
+        ),
         "late": (
             "Parcel Pigeon <hello@parcelpigeon.example>",
             "A little headwind",
@@ -177,6 +207,36 @@ TEXTS = {
             "Pigeon Colis <bonjour@pigeoncolis.example>",
             "Votre colis s'est envolé",
             "Bonne nouvelle Alex !\nVotre colis a quitté notre pigeonnier et se pose demain.",
+        ),
+        "delivered": (
+            "Pigeon Colis <bonjour@pigeoncolis.example>",
+            "Votre colis s'est posé",
+            "Bonjour Alex,\nVotre colis a été livré à votre porte.",
+        ),
+        "collect": (
+            "Pigeon Colis <bonjour@pigeoncolis.example>",
+            "Votre colis est au point relais",
+            "Bonjour Alex,\nVotre colis vous attend à la Boulangerie du Coin jusqu'au {later}.",
+        ),
+        "call": (
+            "Agenda Bateau Papier <agenda@bateaupapier.example>",
+            "Invitation : point projet",
+            "Visio avec Maya\n{day}, entre {start} et {end}\nRejoignez-nous avec votre caméra.",
+        ),
+        "school": (
+            "École des Chênes <secretariat@ecoledeschenes.example>",
+            "Sortie scolaire",
+            "Chers parents,\nLe départ pour le musée est à huit heures, quel que soit le temps.",
+        ),
+        "camera": (
+            "Enregistreur <enregistreur@home.example>",
+            "Caméra perdue",
+            "La caméra du jardin est hors ligne.",
+        ),
+        "internet": (
+            "Fibre Rapide <factures@fibrerapide.example>",
+            "Votre facture internet de {month}",
+            "Bonjour Alex,\nMontant à payer : {amount} €\nIl sera prélevé le {later}.",
         ),
         "late": (
             "Pigeon Colis <bonjour@pigeoncolis.example>",
@@ -267,6 +327,10 @@ class Demo(FakeImap):
             when = now - timedelta(days=days, hours=chance.randint(1, 9))
             letters.append(("meal", when, chance.uniform(14, 38)))
         letters += [("parcel", now - timedelta(days=days)) for days in (200, 95, 40, 12)]
+        letters += [("delivered", now - timedelta(days=days)) for days in (199, 94, 39)]
+        letters += [("internet", when, 39.99) for when in _months(now, 6)]
+        letters += [("school", now - timedelta(days=days)) for days in (70, 33)]
+        letters += [("camera", now - timedelta(days=55)), ("collect", now - timedelta(days=120))]
         letters.append(("trial", now - timedelta(days=21), 0, 30))
         letters.append(("contest", now - timedelta(days=5)))
         for letter in sorted(letters, key=lambda letter: letter[1]):
@@ -278,6 +342,8 @@ class Demo(FakeImap):
         self.plan("outage", now - timedelta(days=3), 9, 9, 13)
         self.plan("guests", now - timedelta(days=2), 21, 16, 11, nights=2)
         self.plan("dentist", now - timedelta(days=4), 5, 17, 18)
+        self.plan("call", now - timedelta(days=36), 3, 14, 15)
+        self.plan("call", now - timedelta(hours=6), 1, 14, 15)
         self.receive("water", now - timedelta(days=1, hours=3), 38.2)
         self.receive("manager", now - timedelta(hours=5))
         self.receive("keys", now - timedelta(hours=3))
@@ -313,6 +379,12 @@ def main() -> None:
         "o": ("a power cut in an hour", ("outage", 0, 0, 60)),
         "b": ("a higher bill", ("electricity", 71.9)),
         "l": ("a late parcel", ("late",)),
+        "d": ("a parcel that is delivered", ("delivered",)),
+        "c": ("a parcel to collect", ("collect", 0, 7)),
+        "v": ("a video call in two minutes", ("call", 0, 0, 2)),
+        "s": ("a word from the school", ("school",)),
+        "f": ("a camera that is offline", ("camera",)),
+        "i": ("a higher internet bill", ("internet", 49.99)),
         "m": ("a meal", ("meal", 24.5)),
         "p": ("a payslip", ("payslip",)),
         "t": ("a free trial", ("trial", 0, 30)),
