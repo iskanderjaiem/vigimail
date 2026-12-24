@@ -55,9 +55,9 @@ TEXTS = {
             "Hello Alex,\nYour bill is ready.\nAmount due: €{amount}\n"
             "We will collect it on {later}.\nCustomer number 4417 0932",
         ),
-        "today": (
+        "tomorrow": (
             "Parcel Pigeon <hello@parcelpigeon.example>",
-            "Your parcel arrives today",
+            "Your parcel arrives tomorrow",
             "Hello Alex,\nYour parcel lands at your door on {day}, between {start} and {end}.\n"
             "Reference 7731 5520",
         ),
@@ -170,9 +170,9 @@ TEXTS = {
             "Bonjour Alex,\nVotre facture est prête.\nMontant à payer : {amount} €\n"
             "Il sera prélevé le {later}.\nNuméro client 4417 0932",
         ),
-        "today": (
+        "tomorrow": (
             "Pigeon Colis <bonjour@pigeoncolis.example>",
-            "Votre colis arrive aujourd'hui",
+            "Votre colis arrive demain",
             "Bonjour Alex,\nVotre colis se pose à votre porte le {day}, entre {start} et {end}.\n"
             "Référence 7731 5520",
         ),
@@ -338,7 +338,7 @@ class Demo(FakeImap):
         # What comes to this home
         for weeks in range(10, 0, -1):
             self.plan("groceries", now - timedelta(weeks=weeks), 2, 18, 20, amount=84.2)
-        self.plan("groceries", now - timedelta(hours=20), 2, 18, 20, amount=79.6)
+        self.plan("groceries", now - timedelta(hours=20), 3, 18, 20, amount=79.6)
         self.plan("outage", now - timedelta(days=3), 9, 9, 13)
         self.plan("guests", now - timedelta(days=2), 21, 16, 11, nights=2)
         self.plan("dentist", now - timedelta(days=4), 5, 17, 18)
@@ -347,7 +347,7 @@ class Demo(FakeImap):
         self.receive("water", now - timedelta(days=1, hours=3), 38.2)
         self.receive("manager", now - timedelta(hours=5))
         self.receive("keys", now - timedelta(hours=3))
-        self.plan("today", now - timedelta(hours=2), 0, 20, 22)
+        self.plan("tomorrow", now - timedelta(hours=2), 1, 10, 12)
 
     def plan(
         self,
