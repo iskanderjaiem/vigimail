@@ -18,15 +18,6 @@ const KINDS = {
   total: "mdi:sigma",
 };
 
-/** What the home can do, and how: no lock, no gate and no alarm, since anybody can send an email. */
-const SCENARIOS = [
-  ["script", "", ["script"]],
-  ["scene", "", ["scene"]],
-  ["automation", "", ["automation"]],
-  ["on", "on:", ["light", "switch", "fan", "input_boolean"]],
-  ["off", "off:", ["light", "switch", "fan", "input_boolean"]],
-];
-
 const STYLE = `
   :host { display: block; min-height: 100%; background: var(--primary-background-color);
     color: var(--primary-text-color); font-family: var(--ha-font-family-body, Roboto, sans-serif);
@@ -90,7 +81,8 @@ const STYLE = `
   .result { color: var(--success-color, #43a047); }
   .result.alert { margin: 0; color: var(--error-color, #db4437); }
   .field { display: grid; gap: 4px; margin-top: 12px; }
-  .scenario { display: grid; gap: 8px; margin-top: 10px; }
+  .scenario { display: grid; gap: 8px; margin: 10px 0; }
+  .scenario + .scenario { border-top: 1px solid var(--divider-color); padding-top: 14px; }
   .scenario select { width: 100%; }
   .scenario input { width: 110px; }
   .days { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -124,6 +116,10 @@ function h(tag, props = {}, ...children) {
 }
 
 const icon = (name) => h("ha-icon", { icon: name });
+
+/** Is every needed choice made? The browser points at the first one that is missing. */
+const complete = (form) =>
+  [...form.querySelectorAll(":required")].every((field) => field.reportValidity());
 
 class VigimailPage extends HTMLElement {
   constructor() {
@@ -211,6 +207,8 @@ class VigimailPage extends HTMLElement {
   }
 
   _problem(error) {
+    if (error?.code === "ai_spent")
+      return this.t("error_ai_spent", { time: this._moment(error.message) });
     const known = ["ai_missing", "ai_down", "mailbox", "not_ready"].includes(error?.code);
     return this.t(known ? `error_${error.code}` : "error_failed", {
       error: error?.body?.message || error?.message || error?.code || "",
@@ -352,6 +350,7 @@ class VigimailPage extends HTMLElement {
     let text = "";
     if (!box.ready) text = this.t("closed", { mailbox: box.title, reason: box.reason ?? "" });
     else if (!box.connected) text = this.t("offline");
+    else if (box.ai_back) text = this.t("ai_spent", { time: this._moment(box.ai_back) });
     else if (box.ai_problem) text = this.t("ai_problem", { error: box.ai_problem });
     else if (box.requests >= box.limit) text = this.t("limit", { limit: box.limit });
     this._parts.warning.hidden = !text;
@@ -915,14 +914,19 @@ class VigimailPage extends HTMLElement {
       watch.whens.length > 0 &&
         h(
           "button",
-          { class: "chip", onclick: () => this._openLink(watch) },
+          {
+            class: "chip",
+            title: this.t("then_add"),
+            onclick: (event) => this._during(event, () => this._openLink(watch)),
+          },
           icon("mdi:plus"),
-          this.t("then_add"),
+          watch.automations.length ? "" : this.t("then_add"),
         ),
     );
   }
 
-  _openLink(watch) {
+  async _openLink(watch) {
+    const { offers } = await this._send("offers");
     const choice = { what: "", when: watch.whens[0], minutes: 15, limit: 0 };
     const close = () => {
       this._linking = undefined;
@@ -934,97 +938,115 @@ class VigimailPage extends HTMLElement {
     };
     const go = h(
       "button",
-      { class: "main", onclick: (event) => choice.what && this._during(event, save) },
+      { class: "main", onclick: (event) => complete(form) && this._during(event, save) },
       this.t("save"),
     );
     const form = h(
       "div",
       {},
-      this._choose(watch, choice),
+      this._choose(watch, choice, offers, true),
+      h("p", { class: "soft" }, this.t("then_safe")),
       h("div", { class: "row top" }, go, h("button", { onclick: close }, this.t("cancel"))),
     );
     this._linking = { watch: watch.id, form };
     this._showWatches();
   }
 
-  /** Return the names of what the home can do, by what happens to them. */
-  _abilities() {
-    const { states, entities } = this._hass;
-    const named = (id) => states[id].attributes.friendly_name ?? id;
-    return SCENARIOS.map(([action, prefix, domains]) => {
-      const ids = Object.keys(states).filter((id) => {
-        const { hidden, entity_category: category, platform } = entities?.[id] ?? {};
-        // What is no longer there, and what this page made
-        const { id: own, restored } = states[id].attributes;
-        const gone = restored || String(own ?? "").startsWith("vigimail_");
-        const wanted = domains.includes(id.split(".")[0]);
-        return wanted && !hidden && !category && platform !== "vigimail" && !gone;
-      });
-      const names = ids.map(named);
-      const options = ids.map((id, index) => {
-        const twin = names.indexOf(names[index]) !== names.lastIndexOf(names[index]);
-        return { value: prefix + id, name: twin ? `${names[index]} (${id})` : names[index] };
-      });
-      return { action, options: options.sort((one, other) => one.name.localeCompare(other.name)) };
-    }).filter(({ options }) => options.length);
-  }
-
   /** Choose when to act and what to do. The choice is kept up to date. */
-  _choose({ whens, kind }, choice) {
-    const abilities = this._abilities();
-    if (!abilities.length) return h("p", { class: "soft top" }, this.t("then_none"));
-    const minutes = h("input", { type: "number", min: "1", max: "2880" });
-    const limit = h("input", { type: "number", step: "any" });
-    minutes.value = choice.minutes;
-    limit.value = choice.limit || "";
-    minutes.addEventListener("input", () => {
-      choice.minutes = Math.max(1, Number.parseInt(minutes.value, 10) || 15);
-    });
-    limit.addEventListener("input", () => {
-      choice.limit = Number.parseFloat(limit.value) || 0;
-    });
-    const notice = h("label", { class: "row" }, minutes, this.t("then_minutes"));
-    const when = h(
-      "select",
-      { "aria-label": this.t("then_title") },
-      whens.map((one) =>
-        h("option", { value: one }, this.t(one === "now" ? `then_now_${kind}` : `then_${one}`)),
-      ),
+  _choose({ whens, kind }, choice, offers, needed = false) {
+    if (!offers.length) return h("p", { class: "soft top" }, this.t("then_none"));
+    const list = (key, options, none) =>
+      h(
+        "select",
+        { "aria-label": this.t(key) },
+        none && h("option", { value: "" }, this.t(none)),
+        options.map(([value, text]) => h("option", { value }, text)),
+      );
+    const when = list(
+      "then_title",
+      whens.map((one) => [one, this.t(one === "now" ? `then_now_${kind}` : `then_${one}`)]),
     );
-    const show = () => {
-      choice.when = when.value;
-      notice.hidden = choice.when !== "before";
-      limit.hidden = !["above", "below"].includes(choice.when);
+    const minutes = h("input", { type: "number", min: "1", max: "2880" });
+    const notice = h("label", { class: "row" }, minutes, this.t("then_minutes"));
+    const limit = h("input", { type: "number", step: "any" });
+    const sensor = list(
+      "then_sensor",
+      this._data.sensors.map(({ id, name }) => [id, name]),
+      "then_sensor",
+    );
+    const word = list(
+      "then_add",
+      offers.map((offer) => [offer.word, this.t(`then_${offer.word}`)]),
+      "then_choose",
+    );
+    const what = list("then_which", []);
+    const color = list("then_color", Object.entries(this._texts.colors), "then_color");
+    const degrees = h("input", { type: "number" });
+    const warmth = h("label", { class: "row" }, degrees, "°");
+    const back = h("input", { type: "checkbox", checked: Boolean(choice.back) });
+    const until = h("span");
+    const after = h("label", { class: "check" }, back, until);
+    const place = (one) => one.split(":").pop();
+    const offered = () => offers.find((offer) => offer.word === word.value)?.options ?? [];
+
+    /** Show what can do that. The same device stays chosen when it can. */
+    const fill = () => {
+      const options = offered();
+      const same = options.find((one) => choice.what && place(one.what) === place(choice.what));
+      what.replaceChildren(
+        options.length > 1 ? h("option", { value: "" }, this.t("then_which")) : "",
+        ...options.map((one) => h("option", { value: one.what }, one.name)),
+      );
+      what.value = (same ?? (options.length === 1 && options[0]) ?? {}).what ?? "";
+      const [least, most, step, now] = same?.degrees ?? [];
+      Object.assign(degrees, { min: least ?? "", max: most ?? "", step: step ?? "any" });
+      degrees.value = choice.degrees ?? now ?? "";
+    };
+    const read = () => {
+      const one = offered().find((option) => option.what === what.value) ?? {};
+      const byAlert = kind !== "dates" && ["now", "above", "below"].includes(when.value);
+      notice.hidden = !["before", "before_end"].includes(when.value);
+      limit.hidden = !["above", "below"].includes(when.value);
+      sensor.hidden = when.value !== "passing";
+      what.hidden = !word.value;
+      const acts = Boolean(word.value);
+      for (const field of [sensor, limit, what]) field.required = acts && !field.hidden;
+      color.hidden = !one.color;
+      warmth.hidden = !one.degrees;
+      after.hidden = !one.back || ["before_end", "end", "passing"].includes(when.value);
+      until.textContent = this.t(byAlert ? "then_back_seen" : "then_back_over");
+      Object.assign(choice, {
+        when: when.value,
+        minutes: Math.max(1, Number.parseInt(minutes.value, 10) || 15),
+        limit: Number.parseFloat(limit.value) || 0,
+        sensor: sensor.hidden ? "" : sensor.value,
+        what: what.value,
+        color: one.color ? color.value : "",
+        degrees: (one.degrees && Number.parseFloat(degrees.value)) || null,
+        back: !after.hidden && back.checked,
+      });
     };
     when.value = whens.includes(choice.when) ? choice.when : whens[0];
-    when.addEventListener("change", show);
-    const what = h(
-      "select",
-      { "aria-label": this.t("then_add") },
-      h("option", { value: "" }, this.t("then_choose")),
-      abilities.map(({ action, options }) =>
-        h(
-          "optgroup",
-          { label: this.t(`then_${action}`) },
-          options.map(({ value, name }) => h("option", { value }, name)),
-        ),
-      ),
-    );
-    what.value = choice.what;
-    if (what.selectedIndex < 0) what.value = choice.what = "";
+    minutes.value = choice.minutes;
+    limit.value = choice.limit || "";
+    sensor.value = this._data.sensors.some(({ id }) => id === choice.sensor) ? choice.sensor : "";
+    const known = offers.find(({ options }) => options.some((one) => one.what === choice.what));
+    word.value = known?.word ?? "";
+    word.required = needed;
+    color.value = choice.color ?? "";
+    fill();
+    read();
+    word.addEventListener("change", fill);
     what.addEventListener("change", () => {
       choice.what = what.value;
+      choice.degrees = null;
+      fill();
     });
-    show();
-    return h(
-      "div",
-      { class: "scenario" },
-      when,
-      notice,
-      limit,
-      what,
-      h("p", { class: "soft" }, this.t("then_safe")),
-    );
+    const parts = [when, sensor, notice, limit, word, what, color, warmth, after];
+    const form = h("div", { class: "scenario" }, parts);
+    form.addEventListener("change", read);
+    form.addEventListener("input", read);
+    return form;
   }
 
   /** Save an automation the way the editor of Home Assistant does. */
@@ -1034,14 +1056,19 @@ class VigimailPage extends HTMLElement {
   }
 
   /** Link the scenarios of the watches that have started. */
-  _linkStarted() {
+  async _linkStarted() {
     for (const watch of this._box?.watches ?? []) {
-      const choice = this._links.get(watch.id);
-      if (!choice || !watch.whens.includes(choice.when)) continue;
-      this._links.delete(watch.id);
-      this._link(watch.id, choice).catch((error) =>
-        this._parts.proposal.replaceChildren(h("p", { class: "alert" }, this._problem(error))),
-      );
+      const choices = this._links.get(watch.id) ?? [];
+      const ready = choices.filter(({ when }) => watch.whens.includes(when));
+      if (!ready.length) continue;
+      const waiting = choices.filter((choice) => !ready.includes(choice));
+      if (waiting.length) this._links.set(watch.id, waiting);
+      else this._links.delete(watch.id);
+      try {
+        for (const choice of ready) await this._link(watch.id, choice);
+      } catch (error) {
+        this._parts.proposal.replaceChildren(h("p", { class: "alert" }, this._problem(error)));
+      }
     }
   }
 
@@ -1053,14 +1080,23 @@ class VigimailPage extends HTMLElement {
     const clear = () => proposal.replaceChildren();
     try {
       const found = await this._send("propose", { request });
-      const choice = { minutes: 15, limit: 0, what: "", when: found.whens[0], ...found.action };
-      const scenario = h("div");
-      const open = () => scenario.replaceChildren(this._choose(found, choice));
-      if (found.then) open();
-      else
-        scenario.append(
-          h("button", { class: "chip", onclick: open }, icon("mdi:plus"), this.t("then_add")),
-        );
+      const usual = { minutes: 15, limit: 0, what: "", when: found.whens[0] };
+      const choices = found.actions.map((action) => ({ ...usual, ...action }));
+      const scenarios = h("div");
+      const add = (choice) => scenarios.append(this._choose(found, choice, found.offers));
+      choices.forEach(add);
+      const more = h(
+        "button",
+        {
+          class: "chip top",
+          onclick: () => {
+            choices.push({ ...usual });
+            add(choices.at(-1));
+          },
+        },
+        icon("mdi:plus"),
+        this.t("then_add"),
+      );
       proposal.replaceChildren(
         h("h2", { class: "top" }, found.name),
         h("p", {}, found.plan),
@@ -1074,10 +1110,12 @@ class VigimailPage extends HTMLElement {
         found.reading.length ? h("h3", {}, this.t("watch_last")) : "",
         ...found.reading.map((line) => h("p", {}, line)),
         h("h3", { class: "top" }, this.t("then_title")),
-        found.then && !choice.what
+        found.then && !choices.some(({ what }) => what)
           ? h("p", { class: "soft" }, this.t("then_missing", { asked: found.then }))
           : "",
-        scenario,
+        scenarios,
+        more,
+        h("p", { class: "soft top" }, this.t("then_safe")),
         h(
           "div",
           { class: "row top" },
@@ -1086,9 +1124,10 @@ class VigimailPage extends HTMLElement {
             {
               class: "main",
               onclick: (event) =>
+                complete(scenarios) &&
                 this._during(event, async () => {
                   const { watch } = await this._send("start", { proposal: found.id });
-                  if (choice.what) this._links.set(watch, choice);
+                  this._links.set(watch, choices.filter(({ what }) => what));
                   field.value = "";
                   clear();
                 }),
