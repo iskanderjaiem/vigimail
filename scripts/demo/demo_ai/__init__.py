@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date
+from datetime import date, timedelta
 import re
 from typing import Any
 
@@ -19,6 +19,7 @@ from homeassistant.components.ai_task import (
 from homeassistant.components.conversation import ChatLog
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
 
 CONFIG_SCHEMA = vol.Schema({}, extra=vol.ALLOW_EXTRA)
 
@@ -55,7 +56,7 @@ _SLOTS = [
     (
         r"Pigeon",
         ("Parcel", "Colis"),
-        ("Your parcel comes this evening.", "Votre colis arrive ce soir."),
+        ("The courier brings your parcel.", "Le livreur apporte votre colis."),
     ),
     (
         r"Popcorn",
@@ -181,7 +182,11 @@ def _action(instructions: str) -> dict[str, Any]:
         "actions": [
             {
                 "number": number,
-                "do": "off" if "robot" in kind or re.search(r"turn off|éteins", request) else do,
+                "do": "pause"
+                if "robot" in kind
+                else "off"
+                if re.search(r"turn off|éteins", request)
+                else do,
                 "color": color if kind == "light" else "",
                 "degrees": "",
             }
@@ -253,10 +258,10 @@ def _reading(instructions: str) -> dict[str, Any]:
 # Who writes, what it is about, what it expects, what happens then, and the sentence
 _INBOX = [
     (
-        r"(?s)Pigeon.*(?:today|aujourd)",
+        r"(?s)Pigeon.*(?:arrives tomorrow|arrive demain)",
         ("delivery", "know"),
         ("Parcel delivery", "Livraison du colis"),
-        ("Your parcel comes this evening.", "Votre colis arrive ce soir."),
+        ("The courier brings your parcel.", "Le livreur apporte votre colis."),
     ),
     (
         r"Smile Clinic|Sourire",
@@ -351,7 +356,7 @@ _QUESTIONS = [
 
 
 def _with_hours(text: str, hours: str, french: bool) -> str:
-    """Write `your parcel comes this evening, between 20:00 and 22:00`."""
+    """Write `the courier brings your parcel between 10:00 and 12:00`."""
     text, (start, _, end) = text.rstrip("."), hours.partition("–")
     if end:
         return f"{text} entre {start} et {end}" if french else f"{text} between {start} and {end}"
@@ -366,9 +371,12 @@ def _question(instructions: str) -> dict[str, Any]:
         if not (wanted and re.search(wanted, line, re.IGNORECASE)):
             continue
         parts = line.split(" | ")
-        if hours := re.search(r"planned \S+ (\d\d:\d\d)(?: to \S+T(\d\d:\d\d))?", line):
-            slot = "–".join(filter(None, hours.groups()))
-            text = _with_hours(parts[-1], slot, "French" in instructions) + "."
+        if hours := re.search(r"planned (\S+) (\d\d:\d\d)(?: to \S+T(\d\d:\d\d))?", line):
+            day, *slot = hours.groups()
+            french, text = "French" in instructions, parts[-1].rstrip(".")
+            if day == (dt_util.now().date() + timedelta(days=1)).isoformat():
+                text += " demain" if french else " tomorrow"
+            text = _with_hours(text, "–".join(filter(None, slot)), french) + "."
         else:
             text = next((part for part in parts[2:] if part.endswith(".")), "")
         return {"asked": question, "certain": True, "answer": text, "lines": number}
@@ -397,7 +405,7 @@ def _morning(instructions: str) -> dict[str, Any]:
     if today := planned("Today"):
         said.append(today)
     if tomorrow := planned("Tomorrow"):
-        lower = re.sub(r"\b(Le|Votre|Your)\b", lambda first: first[0].lower(), tomorrow)
+        lower = re.sub(r"\b(Le|The|Votre|Your)\b", lambda first: first[0].lower(), tomorrow)
         said.append(f"{'Demain' if french else 'Tomorrow'}, {lower}")
     said += [summary.rstrip(".") for _, summary, *_ in facts.get("Waits for them", [])]
     return {"text": " ".join(f"{sentence}." for sentence in said)}
