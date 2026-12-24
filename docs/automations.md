@@ -16,10 +16,11 @@ One sentence says which emails, and what your home does:
 | --- | --- |
 | *When a parcel is delivered, say it in the kitchen* | tells what the email says, a few seconds after it comes |
 | *When a parcel waits at the pick-up point, say it in the hall when I open the front door* | reminds you when you go out, once an hour at most, until you tick the alert off |
-| *During my video calls, turn the office lamp red and send the robot vacuum to its dock* | does both when the call starts. When it is over, the lamp is as before and the robot goes on with its work |
+| *During my video calls, turn the office lamp red and pause the robot vacuum* | does both when the call starts. When it is over, the lamp is as before and the robot goes on with its work |
 | *When the school writes to me, turn the alert lamp blue until I have read it* | puts the lamp back as it was when you have opened the email, on any device |
 | *When my internet bill goes up, turn the alert lamp red until I have seen it* | does the same |
 | *When my camera goes offline, restart its smart plug* | turns the plug off for ten seconds |
+| *Two hours before my train home arrives, set the heating to 20 °C* | warms up while you travel |
 
 You can also choose everything by hand, with **+** under a watch.
 
@@ -40,7 +41,7 @@ You can also choose everything by hand, with **+** under a watch.
 | turn on or off | lights and their color, plugs, switches, fans, heating and its temperature, water heaters, humidifiers |
 | turn off, then on again | plugs and switches |
 | open or close | shutters, blinds, curtains, shades, awnings |
-| start, or send back to the dock | robot vacuums and mowers |
+| start, pause, or send back to the dock | robot vacuums and mowers |
 | run | scripts, scenes, automations |
 
 Locks, gates and alarms are not in the list: anybody can send you an email.
