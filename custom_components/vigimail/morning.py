@@ -213,7 +213,7 @@ class Morning:
             if text and not is_backed(text, listed):
                 LOGGER.debug("The AI added something to the news of the day")
                 text = ""
-        self.text = messages.with_right_weekdays(text, now.date()) if text else plain
+        self.text = messages.with_right_weekdays(text or plain, now.date())
         self.empty = not facts
         # Without the AI, the next look at the page is another chance
         self._about = self._mark(now, listed) if text or not facts else ""
@@ -297,4 +297,7 @@ class Morning:
                 + [note.summary.rstrip(".") for note in facts.news],
             ),
         )
-        return " ".join(messages.get(key, items="; ".join(items)) for key, items in parts if items)
+        between = messages.get("morning_between")
+        return " ".join(
+            messages.get(key, items=between.join(items)) for key, items in parts if items
+        )
