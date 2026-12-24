@@ -61,7 +61,7 @@ Du brauchst Home Assistant 2026.8 oder neuer.
 
 [![Vigimail im Marketplace öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=iskanderjaiem&repository=vigimail&category=integration)
 
-1. Öffne den Marketplace (vor Home Assistant 2026.11 hieß er HACS), dann ⋮ > **Benutzerdefinierte Repositorys**. Füge `https://github.com/iskanderjaiem/vigimail` als **Integration** hinzu und lade Vigimail herunter.
+1. Drücke die Schaltfläche oben, oder öffne den Marketplace, wähle **Über Link hinzufügen** und füge `https://github.com/iskanderjaiem/vigimail` ein. Installiere Vigimail und starte Home Assistant neu. (Vor Home Assistant 2026.11 heißt der Marketplace HACS: ⋮ > **Benutzerdefinierte Repositorys**, Typ **Integration**.)
 2. Gehe zu **Einstellungen > Geräte & Dienste > Integration hinzufügen** und wähle **Vigimail**.
 3. Gib deine Adresse ein. Vigimail findet den Mailserver und sagt dir, wo du ein *App-Passwort* bekommst, falls dein Postfach eines verlangt, wie Gmail, iCloud und Yahoo.
 4. Wähle, was es lesen darf: alle deine E-Mails außer Werbung oder nur die, die du nennst.
