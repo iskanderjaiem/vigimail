@@ -24,9 +24,12 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .actions import MOST_MINUTES, Action, When, automation, linked, moments, possible
+from .advice import advise, async_add_google_ai, page_of_ai
 from .assistant import AIMissingError, AISpentError, AIUnavailableError, AIUnclearError, ai_name
 from .const import (
     CONF_AT,
+    CONF_BACKUP_AI,
+    CONF_DAILY_LIMIT,
     CONF_DAYS,
     CONF_MORNING,
     CONF_MOTION,
@@ -51,7 +54,7 @@ from .review import plan, reading_lines
 from .speak import speakers
 
 URL: Final = "vigimail"
-_ICON = "mdi:email-heart-outline"
+_ICON = "mdi:owl"
 _FILES = "/vigimail_files"
 _ELEMENT = "vigimail-page"
 _SEND_AFTER = 0.3
@@ -86,6 +89,8 @@ async def async_setup_page(hass: HomeAssistant) -> None:
         _done,
         _settle,
         _write,
+        _add_ai,
+        _hush,
     ):
         websocket_api.async_register_command(hass, command)
     if "frontend" not in hass.config.components:
@@ -186,6 +191,18 @@ def _watch(hass: HomeAssistant, messages: Messages, watch: Watch) -> dict[str, A
     }
 
 
+def _tip(messages: Messages, coordinator: VigimailCoordinator) -> dict[str, Any] | None:
+    if (advice := advise(coordinator)) is None:
+        return None
+    return {
+        "key": advice.key,
+        "text": messages.get(f"tip_{advice.key}", **advice.values),
+        "go": messages.get(f"tip_{advice.key}_go", **advice.values),
+        "link": advice.link,
+        "settings": advice.settings,
+    }
+
+
 def _mailbox(entry: VigimailConfigEntry, messages: Messages) -> dict[str, Any]:
     shown: dict[str, Any] = {"id": entry.entry_id, "title": entry.title, "ready": False}
     if entry.state is not ConfigEntryState.LOADED:
@@ -203,12 +220,14 @@ def _mailbox(entry: VigimailConfigEntry, messages: Messages) -> dict[str, Any]:
         "checked": checked.isoformat() if checked else None,
         "read_all": inbox.is_on,
         "reading": inbox.waiting if inbox.is_on else 0,
+        "next": inbox.next_reading.isoformat() if inbox.next_reading else None,
         "voice": bool(entry.options.get(CONF_VOICE)),
         "ai": ai_name(coordinator.hass, coordinator.ai_entity) if coordinator.ai_entity else None,
         "ai_problem": coordinator.ai_problem,
         "ai_back": coordinator.ai_back.isoformat() if coordinator.ai_back else None,
         "requests": coordinator.calls_today,
         "limit": coordinator.daily_limit,
+        "tip": _tip(messages, coordinator),
         "morning": {
             "text": morning.text,
             "written": morning.written,
@@ -417,7 +436,7 @@ async def _offer(
 @_command(
     "automation",
     watch=str,
-    what=vol.Match(r"^((on|off|again|say):)?[a-z_]+\.[a-z0-9_]+$"),
+    what=vol.Match(r"^((on|off|again|pause|say):)?[a-z_]+\.[a-z0-9_]+$"),
     when=vol.Coerce(When),
     minutes=vol.All(vol.Coerce(int), vol.Range(min=1, max=MOST_MINUTES)),
     limit=vol.Coerce(float),
@@ -482,6 +501,8 @@ _SETTINGS = vol.Schema(
         vol.Optional(CONF_READ_ALL): bool,
         vol.Optional(CONF_VOICE): bool,
         vol.Optional(CONF_MORNING): _MORNING,
+        vol.Optional(CONF_BACKUP_AI): cv.entity_id,
+        vol.Optional(CONF_DAILY_LIMIT): vol.All(int, vol.Range(min=1, max=5000)),
     }
 )
 
@@ -491,6 +512,22 @@ async def _settle(hass: HomeAssistant, coordinator: VigimailCoordinator, msg: _M
     """Keep a choice made on the page."""
     entry = coordinator.config_entry
     hass.config_entries.async_update_entry(entry, options={**entry.options, **msg["settings"]})
+
+
+@_command("add_ai")
+async def _add_ai(
+    hass: HomeAssistant, coordinator: VigimailCoordinator, msg: _Message
+) -> dict[str, Any]:
+    """Add a second free AI, or tell where the person can do it."""
+    async with coordinator.adding:
+        done = await async_add_google_ai(coordinator)
+    return {"link": "" if done else page_of_ai(coordinator)}
+
+
+@_command("hush")
+async def _hush(hass: HomeAssistant, coordinator: VigimailCoordinator, msg: _Message) -> None:
+    """Keep the advice for later."""
+    coordinator.async_hush()
 
 
 @_command("morning", say=vol.Any(None, [str]))

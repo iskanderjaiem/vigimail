@@ -195,13 +195,25 @@ class Inbox:
         # The page is empty until the first emails are read
         hurry = at_once or not self._coordinator.morning.written
         while self._waiting and (at_once or self._is_ripe()):
-            await self._read_some(hurry=hurry)
+            await self._read_some(at_once=at_once, hurry=hurry)
         self._prune()
 
     def _is_ripe(self) -> bool:
         """Return if it is time to read, or if other emails may come along."""
         oldest = min(pending.header.date for pending in self._waiting)
-        return len(self._waiting) >= _BATCH // 2 or dt_util.utcnow() - oldest > _GATHER
+        if len(self._waiting) < _BATCH // 2 and dt_util.utcnow() - oldest <= _GATHER:
+            return False
+        # Once the limit of the day is reached, trying is how the person gets told
+        return self._coordinator.is_spent or not self._coordinator.allowance.wait
+
+    @property
+    def next_reading(self) -> datetime | None:
+        """Return when the emails that wait are read, on a day with many of them."""
+        coordinator = self._coordinator
+        if not self.waiting or coordinator.is_spent or coordinator.ai_back:
+            return None
+        wait = coordinator.allowance.wait
+        return dt_util.utcnow() + wait if wait > _GATHER else None
 
     async def _ads(self, headers: list[MailHeader]) -> set[int]:
         """Return the advertisements and the newsletters."""
@@ -252,9 +264,11 @@ class Inbox:
         self._language = coordinator.language
         coordinator.save()
 
-    async def _read_some(self, *, hurry: bool) -> None:
+    async def _read_some(self, *, at_once: bool, hurry: bool) -> None:
         """Read a few emails with one question. Ask again right away when somebody waits."""
         coordinator = self._coordinator
+        # No need to open emails that nobody can read
+        coordinator.check_ai(at_once=at_once)
         taken: list[Pending] = []
         letters: list[Letter] = []
         for pending in self._waiting:
@@ -266,7 +280,7 @@ class Inbox:
         gists: list[Gist | None] = []
         if letters:
             try:
-                async with coordinator.async_ai():
+                async with coordinator.async_ai(at_once=at_once):
                     gists = await coordinator.assistant.async_sort(
                         letters, coordinator.language, hurry=hurry
                     )
@@ -278,6 +292,8 @@ class Inbox:
                     return
                 # Better a subject than nothing
                 gists = [None] * len(letters)
+            if not at_once:
+                coordinator.allowance.spend()
         for letter, gist in zip(letters, gists, strict=True):
             self._keep(letter, gist or Gist(harmless(letter.header.subject, 120), Need.KNOW))
         self._waiting = [pending for pending in self._waiting if pending not in taken]

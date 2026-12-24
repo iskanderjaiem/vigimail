@@ -23,6 +23,7 @@ PREFIX: Final = "vigimail_"
 ON: Final = "on:"
 OFF: Final = "off:"
 AGAIN: Final = "again:"
+PAUSE: Final = "pause:"
 SAY: Final = "say:"
 
 
@@ -57,6 +58,8 @@ DEVICES: Final[dict[str, dict[str, Way]]] = {
     },
     "vacuum": {
         ON: Way("go", "start", 8192),
+        # Some of them go home by themselves after a while
+        PAUSE: Way("pause", "pause", 4, ["paused", "idle", "returning", "docked"]),
         OFF: Way("dock", "return_to_base", 16, ["docked", "returning"]),
     },
     "lawn_mower": {ON: Way("go", "start_mowing", 1), OFF: Way("dock", "dock", 4)},
@@ -77,7 +80,7 @@ _KINDS: Final = {
     "vacuum": "robot vacuum",
     "water_heater": "water heater",
 }
-_WORDS: Final = (*RUN, "say", "on", "off", "again", "open", "close", "go", "dock")
+_WORDS: Final = (*RUN, "say", "on", "off", "again", "open", "close", "go", "pause", "dock")
 _MOST = 250
 
 
@@ -99,7 +102,7 @@ def can_go_back(what: str) -> bool:
     if what.startswith((f"{ON}vacuum.", f"{OFF}lawn_mower.", f"{ON}lawn_mower.")):
         # A robot that has started comes home by itself. A mower cannot resume its work
         return False
-    return what.startswith((ON, OFF))
+    return what.startswith((ON, OFF, PAUSE))
 
 
 def _ways(state: State) -> dict[str, Way]:
@@ -189,11 +192,16 @@ def asked(hass: HomeAssistant, choice: Choice, do: str) -> str:
     domain = choice.entity_id.partition(".")[0]
     if domain in RUN:
         return choice.entity_id
+    prefix = {"off": OFF, "again": AGAIN, "pause": PAUSE}.get(do, ON)
     if domain in _SPEAKERS:
-        return f"{SAY}{choice.entity_id}"
-    prefix = {"off": OFF, "again": AGAIN}.get(do, ON)
+        # To say something, not to stop the music
+        return f"{SAY}{choice.entity_id}" if prefix == ON else ""
     state = hass.states.get(choice.entity_id)
-    return f"{prefix}{choice.entity_id}" if state and prefix in _ways(state) else ""
+    ways = _ways(state) if state else {}
+    if prefix == PAUSE and prefix not in ways:
+        # It is out of the way on its dock too
+        prefix = OFF
+    return f"{prefix}{choice.entity_id}" if prefix in ways else ""
 
 
 @callback

@@ -20,6 +20,7 @@ from .devices import (
     CAN_START_HEATING,
     DEVICES,
     ON,
+    PAUSE,
     PREFIX,
     RUN,
     SAY,
@@ -249,6 +250,9 @@ class _Writer:
         if action.prefix == AGAIN:
             back = {"action": f"{domain}.{DEVICES[domain][ON].service}", **target}
             return [do, {"delay": {"seconds": _REST}}, back]
+        if action.prefix == PAUSE:
+            # At rest on its dock, a robot has nothing to pause
+            return [{"if": [_is(action.entity_id, "cleaning")], "then": [do]}]
         if action.color:
             return [do | {"data": {"color_name": action.color}}]
         if action.degrees is None:

@@ -17,6 +17,7 @@ CONF_FOLDER: Final = "folder"
 
 # Mailbox (options)
 CONF_AI_ENTITY: Final = "ai_entity"
+CONF_BACKUP_AI: Final = "backup_ai_entity"
 CONF_NOTIFY: Final = "notify"
 CONF_DAILY_LIMIT: Final = "daily_limit"
 CONF_POLL_MINUTES: Final = "poll_minutes"

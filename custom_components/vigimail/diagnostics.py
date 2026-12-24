@@ -84,6 +84,8 @@ async def async_get_config_entry_diagnostics(
         "last_update_success": coordinator.last_update_success,
         "calls_today": coordinator.calls_today,
         "ai": coordinator.ai_entity,
+        "requests_a_day": round(coordinator.allowance.daily, 1),
+        "allowance": coordinator.allowance.as_dict(),
         "inbox": {
             "started": inbox.started,
             "notes": len(inbox.notes),

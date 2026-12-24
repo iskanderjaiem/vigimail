@@ -67,6 +67,7 @@ from .assistant import (
 from .const import (
     CONF_AI_ENTITY,
     CONF_AT,
+    CONF_BACKUP_AI,
     CONF_DAILY_LIMIT,
     CONF_EXCLUDE,
     CONF_EXPECT,
@@ -497,6 +498,7 @@ class VigimailOptionsFlow(OptionsFlow):
                     CONF_VOICE: user_input[CONF_VOICE],
                     CONF_LANGUAGE: user_input.get(CONF_LANGUAGE),
                     CONF_AI_ENTITY: user_input.get(CONF_AI_ENTITY),
+                    CONF_BACKUP_AI: user_input.get(CONF_BACKUP_AI),
                     CONF_NOTIFY: user_input.get(CONF_NOTIFY) or [PERSISTENT],
                     CONF_DAILY_LIMIT: int(user_input[CONF_DAILY_LIMIT]),
                     CONF_POLL_MINUTES: int(user_input[CONF_POLL_MINUTES]),
@@ -505,12 +507,12 @@ class VigimailOptionsFlow(OptionsFlow):
             )
         options = self.config_entry.options
         # A list without any entity would offer all of them
-        readers = {*ai_entities(self.hass), options.get(CONF_AI_ENTITY)} - {None}
-        ai: dict[Any, Any] = {
-            vol.Optional(CONF_AI_ENTITY): EntitySelector(
-                EntitySelectorConfig(include_entities=sorted(readers))
-            )
-        }
+        chosen = {options.get(CONF_AI_ENTITY), options.get(CONF_BACKUP_AI)}
+        readers = ({*ai_entities(self.hass)} | chosen) - {None}
+        selector = EntitySelector(EntitySelectorConfig(include_entities=sorted(readers)))
+        ai: dict[Any, Any] = {vol.Optional(CONF_AI_ENTITY): selector}
+        if len(readers) > 1:
+            ai[vol.Optional(CONF_BACKUP_AI)] = selector
         # The page may have found one with its country, such as `pt-BR`
         languages = {*LANGUAGES, options.get(CONF_LANGUAGE)} - {None}
         schema = vol.Schema(

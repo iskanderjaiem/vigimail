@@ -66,7 +66,7 @@ Number | kind | name
 
 - actions: one entry for each thing that the home has to do, usually one.
   - number: the number of the line that does it. A script, a scene or an automation whose name says it goes before a single device. To say something aloud, a speaker. 0 when no line does it: never take another one instead.
-  - do: again to restart something, by switching it off and on again. Off to turn a device off, to close it or to send a robot back to its dock. Otherwise on, also for a speaker.
+  - do: again to restart something, by switching it off and on again. Off to turn a device off, to close it or to send a robot back to its dock. Pause to pause a robot. Otherwise on, also for a speaker.
   - color: for a light, the color they name, one of: {", ".join(COLORS)}. Otherwise empty.
   - degrees: for a thermostat, the temperature they ask for. Otherwise empty.
 - when, one of:

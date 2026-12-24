@@ -12,6 +12,7 @@ from collections.abc import Callable, Iterable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
+import hashlib
 import json
 import re
 from typing import Any
@@ -39,6 +40,7 @@ from homeassistant.util import dt as dt_util
 
 from . import prompts
 from .actions import MOST_MINUTES, Action, When
+from .allowance import Told
 from .amounts import (
     NUMBER_RE,
     Amount,
@@ -70,6 +72,10 @@ _ONLINE_SECONDS = 7
 _BACK_IN = re.compile(
     r"try (?:again )?in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:(\d+)(?:\.\d+)?s)?", re.IGNORECASE
 )
+# "free_tier_requests, limit: 500", "requests per day (RPD): Limit 200"
+_SO_MANY = re.compile(r"requests?[^.;*]{0,60}?\blimit:? (\d+)", re.IGNORECASE)
+_FREE = re.compile(r"free[_ -](?:tier|plan)", re.IGNORECASE)
+_MODEL = re.compile(r"\bmodel: ([\w./-]*\w)", re.IGNORECASE)
 # Somebody who is there waits that long, rather than having to ask again
 _SHORT_BREAK = timedelta(seconds=30)
 _LEAST_PATIENCE = 40
@@ -119,11 +125,12 @@ class AIUnavailableError(Exception):
 class AISpentError(AIUnavailableError):
     """The AI has answered all it may for now, and says when it goes on."""
 
-    def __init__(self, reason: str, wait: timedelta) -> None:
+    def __init__(self, reason: str, wait: timedelta, told: Told | None = None) -> None:
         """Remember when to ask again."""
         super().__init__(reason)
         self.wait = wait
         self.back = dt_util.utcnow() + wait
+        self.told = told or Told()
 
 
 class AIBusyError(AIUnavailableError):
@@ -234,6 +241,19 @@ def pick_ai(hass: HomeAssistant, chosen: str | None, last: str | None = None) ->
     if last and hass.states.get(last):
         return last
     return next(iter(ai_entities(hass)), None)
+
+
+@callback
+def ai_key(hass: HomeAssistant, entity_id: str) -> str:
+    """Identify an AI with its settings: another model has another limit."""
+    entry = er.async_get(hass).async_get(entity_id)
+    account = hass.config_entries.async_get_entry(entry.config_entry_id or "") if entry else None
+    if entry is None or account is None:
+        return entity_id
+    subentry = account.subentries.get(entry.config_subentry_id or "")
+    settings = subentry.data if subentry else account.options
+    mark = repr(sorted(settings.items(), key=lambda item: item[0])).encode()
+    return f"{entity_id} {hashlib.sha1(mark, usedforsecurity=False).hexdigest()[:8]}"
 
 
 @callback
@@ -357,13 +377,19 @@ def _numbers(answer: Any) -> list[int]:
     return [int(number) for number in re.findall(r"\d+", str(answer or ""))]
 
 
-def _asked_to_wait(err: HomeAssistantError) -> timedelta:
-    """Return how long the AI wants to be left alone, nothing when it does not say."""
+def _enough(err: HomeAssistantError) -> AISpentError | None:
+    """Return what the AI says about its own limit, nothing when it is something else."""
     # Some integrations keep what the AI says for the log
-    found = _BACK_IN.search(f"{err} {err.__cause__ or ''}")
+    said = f"{err} {err.__cause__ or ''}"
+    found = _BACK_IN.search(said)
     hours, minutes, seconds = (int(part or 0) for part in found.groups()) if found else (0, 0, 0)
     wait = timedelta(hours=hours, minutes=minutes, seconds=seconds)
-    return wait + timedelta(seconds=1) if wait else wait
+    if not wait:
+        return None
+    limit = max((int(number) for number in _SO_MANY.findall(said)), default=0)
+    model = _MODEL.search(said)
+    told = Told(limit, bool(_FREE.search(said)), model[1] if model else "")
+    return AISpentError(str(err), wait + timedelta(seconds=1), told)
 
 
 def _degrees(answer: Any) -> float | None:
@@ -449,11 +475,13 @@ class Assistant:
         hass: HomeAssistant,
         entity_id: Callable[[], str | None],
         on_call: Callable[[int], None] | None = None,
+        on_answer: Callable[[str, AISpentError | None], None] | None = None,
     ) -> None:
-        """Remember which AI to use."""
+        """Remember which AI to use, and who wants to know whether it answers."""
         self._hass = hass
         self._entity_id = entity_id
         self._on_call = on_call
+        self._on_answer = on_answer
         # One question at a time: free plans count the questions per minute
         self._lock = asyncio.Lock()
         # How many seconds each AI usually takes
@@ -479,9 +507,36 @@ class Assistant:
         *,
         patience: float = _TIMEOUT,
     ) -> dict[str, Any]:
-        entity_id = self._entity_id()
-        if entity_id is None:
-            raise AIMissingError
+        """Ask the AI, or the next one when it has answered all it may."""
+        refusals: dict[str, AISpentError] = {}
+        while True:
+            entity_id = self._entity_id()
+            if entity_id is None:
+                raise AIMissingError
+            if entity_id in refusals:
+                # All of them had enough. The first one that goes on tells when
+                raise min(refusals.values(), key=lambda refusal: refusal.back)
+            try:
+                answer = await self._ask_one(entity_id, name, instructions, fields, patience)
+            except AISpentError as err:
+                if err.wait <= _SHORT_BREAK or not self._on_answer:
+                    raise
+                LOGGER.info("%s has reached its own limit until %s", entity_id, err.back)
+                self._on_answer(entity_id, err)
+                refusals[entity_id] = err
+            else:
+                if self._on_answer:
+                    self._on_answer(entity_id, None)
+                return answer
+
+    async def _ask_one(
+        self,
+        entity_id: str,
+        name: str,
+        instructions: str,
+        fields: dict[Any, Any],
+        patience: float,
+    ) -> dict[str, Any]:
         state = self._hass.states.get(entity_id)
         if state is None or state.state == STATE_UNAVAILABLE:
             raise AIUnavailableError(f"{entity_id} is not available")
@@ -507,12 +562,12 @@ class Assistant:
                 raise AIUnavailableError(str(err) or err.__class__.__name__) from err
             except HomeAssistantError as err:
                 reason = str(err) or err.__class__.__name__
-                wait = _asked_to_wait(err)
-                if wait or _BUSY.search(reason):
+                enough = _enough(err)
+                if enough or _BUSY.search(reason):
                     if self._on_call:
                         # Nobody counts this one
                         self._on_call(-1)
-                    raise (AISpentError(reason, wait) if wait else AIFullError(reason)) from err
+                    raise (enough or AIFullError(reason)) from err
                 if _HICCUP.search(reason):
                     raise AIUnclearError(reason) from err
                 raise AIUnavailableError(reason) from err

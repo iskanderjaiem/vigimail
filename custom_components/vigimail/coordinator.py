@@ -22,7 +22,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_EMAIL, CONF_LANGUAGE, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
@@ -32,6 +32,7 @@ from homeassistant.util import dt as dt_util
 
 from . import learner
 from .alerts import async_announce, async_deliver, async_withdraw
+from .allowance import Allowance, Plan
 from .amounts import is_month_name, names_day_after, squash
 from .assistant import (
     AIMissingError,
@@ -39,10 +40,13 @@ from .assistant import (
     AIUnavailableError,
     AIUnclearError,
     Assistant,
+    ai_entities,
+    ai_key,
     pick_ai,
 )
 from .const import (
     CONF_AI_ENTITY,
+    CONF_BACKUP_AI,
     CONF_DAILY_LIMIT,
     CONF_MASK_PRIVATE,
     CONF_MORNING,
@@ -77,6 +81,8 @@ _PATIENCE = timedelta(minutes=25)
 _MAX_TRIES = 2
 _BACKOFF = (1, 2, 5, 15, 30, 60, 120)
 _LONG_BREAK = timedelta(minutes=5)
+_HUSH = timedelta(days=30)
+_LIGHT_OPTIONS = (CONF_BACKUP_AI, CONF_DAILY_LIMIT, CONF_LANGUAGE, CONF_MORNING, CONF_VOICE)
 _DOUBLE_DAYS = 3
 _DATE = re.compile(
     r"""(?<![\d./-])(?:
@@ -186,7 +192,10 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
         self.mailbox = mailbox
         self.languages = languages
         self.address: str = entry.data[CONF_EMAIL].lower()
-        self.assistant = Assistant(hass, lambda: self.ai_entity, self._count_call)
+        self.assistant = Assistant(
+            hass, lambda: self.ai_entity, self._count_call, self._ai_answered
+        )
+        self.allowance = Allowance(self._ai_plan, {})
         self.watches: dict[str, Watch] = {}
         self.calls_today = 0
         self.last_check: datetime | None = None
@@ -198,13 +207,14 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
         self._signed_in = 0
         self._refused_since: datetime | None = None
         self._last_ai: str | None = None
+        self._hushed_until: datetime | None = None
         self._ai_failures = 0
         self._ai_retry_at: datetime | None = None
         self._ai_error = ""
-        self._ai_back: datetime | None = None
         self._previews: dict[str, Reading] = {}
         self._imap_lock = asyncio.Lock()
         self._work_lock = asyncio.Lock()
+        self.adding = asyncio.Lock()
         self._more = False
         self._told = False
         self._listener: Listener | None = None
@@ -228,6 +238,9 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
         if refused := saved.get("refused_since"):
             self._refused_since = datetime.fromisoformat(refused)
         self._last_ai = saved.get("last_ai")
+        if hushed := saved.get("hushed_until"):
+            self._hushed_until = datetime.fromisoformat(hushed)
+        self.allowance = Allowance(self._ai_plan, saved.get("allowance", {}))
         self._previews = {
             key: Reading.from_dict(reading) for key, reading in saved.get("previews", {}).items()
         }
@@ -334,11 +347,7 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
     def _weighty(self) -> str:
         """Identify the settings that need a new start."""
         entry = self.config_entry
-        options = {
-            key: value
-            for key, value in entry.options.items()
-            if key not in (CONF_LANGUAGE, CONF_MORNING, CONF_VOICE)
-        }
+        options = {key: value for key, value in entry.options.items() if key not in _LIGHT_OPTIONS}
         watches = {
             key: (subentry.title, dict(subentry.data)) for key, subentry in entry.subentries.items()
         }
@@ -387,6 +396,8 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
             "last_check": self.last_check.isoformat() if self.last_check else None,
             "refused_since": self._refused_since.isoformat() if self._refused_since else None,
             "last_ai": self._last_ai,
+            "hushed_until": self._hushed_until.isoformat() if self._hushed_until else None,
+            "allowance": self.allowance.as_dict(),
             "previews": {key: reading.as_dict() for key, reading in self._previews.items()},
             "watches": {key: watch.state.as_dict() for key, watch in self.watches.items()},
             "inbox": self.inbox.as_dict(),
@@ -683,7 +694,7 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
             self._remember_mail(watch, header, Reading(source="none"))
             return
         if pending.needs_ai:
-            self._check_ai()
+            self.check_ai()
         text = await self.async_text(header, read_pdf=config.read_pdf)
         if text is None:
             LOGGER.debug("An email for %s is gone", config.name)
@@ -800,11 +811,42 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
     # ------------------------------------------------------------------------------ AI
 
     @property
+    def ais(self) -> list[str]:
+        """Return the AIs that may read the emails, the chosen one first.
+
+        When it has answered all it may, another one of the same account goes on. Emails only
+        go to another company when the person says so.
+        """
+        options = self.config_entry.options
+        main = pick_ai(self.hass, options.get(CONF_AI_ENTITY), self._last_ai)
+        if main is None:
+            return []
+        self._last_ai = main
+        registry = er.async_get(self.hass)
+        accounts = {
+            ai: entry.config_entry_id
+            for ai in ai_entities(self.hass)
+            if (entry := registry.async_get(ai)) and entry.config_entry_id
+        }
+        found = [main, *(ai for ai, account in accounts.items() if account == accounts.get(main))]
+        backup = options.get(CONF_BACKUP_AI)
+        if backup and self.hass.states.get(backup):
+            found.insert(1, backup)
+        return list(dict.fromkeys(found))
+
+    @property
     def ai_entity(self) -> str | None:
-        """Return the AI that reads the emails."""
-        chosen = pick_ai(self.hass, self.config_entry.options.get(CONF_AI_ENTITY), self._last_ai)
-        self._last_ai = chosen or self._last_ai
-        return chosen
+        """Return the AI that reads the emails now."""
+        ais = self.ais
+        return next((ai for ai in ais if not self._ai_rest(ai)), ais[0] if ais else None)
+
+    def _ai_rest(self, ai: str) -> datetime | None:
+        return self.allowance.back(ai_key(self.hass, ai))
+
+    def _ai_plan(self) -> Plan:
+        """Return what the pace depends on."""
+        ais = sorted(ai_key(self.hass, ai) for ai in self.ais)
+        return Plan(self.daily_limit, self.calls_today, ais)
 
     @property
     def ai_problem(self) -> str:
@@ -816,9 +858,16 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
         return self._ai_error.partition("{")[0].strip(" :\n") if self._ai_failures > 2 else ""
 
     @property
+    def _ai_rests_until(self) -> datetime | None:
+        """Return when the first AI goes on, when all of them have reached their own limit."""
+        backs = [self._ai_rest(ai) for ai in self.ais]
+        return min(back for back in backs if back) if backs and all(backs) else None
+
+    @property
     def ai_back(self) -> datetime | None:
-        """Return when the AI goes on, after it reached its own limit for hours."""
-        return self._ai_back if self._ai_back and self._ai_back > dt_util.utcnow() else None
+        """Return when an AI goes on, after all of them stopped. A few minutes are no news."""
+        back = self._ai_rests_until
+        return back if back and back - dt_util.utcnow() > _LONG_BREAK else None
 
     @property
     def daily_limit(self) -> int:
@@ -836,22 +885,52 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
     def _count_call(self, more: int) -> None:
         self._new_day()
         self.calls_today = max(0, self.calls_today + more)
+        self.allowance.count(more)
         self.save()
 
     @callback
-    def _check_ai(self) -> None:
+    def _ai_answered(self, entity_id: str, refusal: AISpentError | None) -> None:
+        """Remember which AI needs a rest, and which one is back."""
+        key = ai_key(self.hass, entity_id)
+        if refusal:
+            self.allowance.refuse(key, refusal)
+        else:
+            self.allowance.works(key)
+
+    @property
+    def is_hushed(self) -> bool:
+        """Return if the person wants no advice for now."""
+        return self._hushed_until is not None and dt_util.utcnow() < self._hushed_until
+
+    @callback
+    def async_hush(self) -> None:
+        """Keep the advice for later."""
+        self._hushed_until = dt_util.utcnow() + _HUSH
+        self.save()
+        self.async_update_listeners()
+
+    @property
+    def is_spent(self) -> bool:
+        """Return if the AI has answered all that the person allows in a day."""
+        return self.calls_today >= self.daily_limit
+
+    @callback
+    def check_ai(self, *, at_once: bool = False) -> None:
         """Refuse to ask when it is pointless, or too much for one day."""
         if self.ai_entity is None:
             raise AIMissingError
-        if self.calls_today >= self.daily_limit:
+        if self.is_spent:
             raise DailyLimitError
-        if self._ai_retry_at and dt_util.utcnow() < self._ai_retry_at:
-            raise AIUnavailableError("The AI gets a break after a failure")
+        resting = self._ai_rests_until or (
+            self._ai_retry_at and dt_util.utcnow() < self._ai_retry_at
+        )
+        if resting and not at_once:
+            raise AIUnavailableError("The AI gets a break")
 
     @asynccontextmanager
-    async def async_ai(self) -> AsyncIterator[None]:
-        """Ask the AI while nobody waits: within the limits, and not right after a failure."""
-        self._check_ai()
+    async def async_ai(self, *, at_once: bool = False) -> AsyncIterator[None]:
+        """Ask the AI within the limits. Not right after a failure, unless somebody is there."""
+        self.check_ai(at_once=at_once)
         yield
         self._ai_works()
 
@@ -860,7 +939,7 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
         """Tell the person when the AI cannot answer. Return why."""
         if isinstance(err, AIUnavailableError):
             self._ai_down(err)
-            return self._ai_error
+            return self._ai_error or str(err)
         key = "ai_missing" if isinstance(err, AIMissingError) else "daily_limit"
         self._ai_problem(key)
         return key
@@ -887,15 +966,14 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
     @callback
     def _ai_down(self, err: AIUnavailableError) -> None:
         now = dt_util.utcnow()
-        if self._ai_retry_at and now < self._ai_retry_at:
-            return
-        self._ai_error = str(err)[:200]
         if isinstance(err, AISpentError):
             # It says when it goes on: trying before is pointless
-            LOGGER.info("The AI reached its own limit until %s", err.back)
-            self._ai_retry_at = err.back
-            self._ai_back = err.back if err.wait > _LONG_BREAK else None
+            self._ai_error = str(err)[:200]
+            self._ai_retry_at = None if self._ai_rests_until else err.back
             return
+        if self._ai_rests_until or (self._ai_retry_at and now < self._ai_retry_at):
+            return
+        self._ai_error = str(err)[:200]
         minutes = _BACKOFF[min(self._ai_failures, len(_BACKOFF) - 1)]
         self._ai_failures += 1
         self._ai_retry_at = now + timedelta(minutes=minutes)
@@ -906,7 +984,7 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
     @callback
     def _ai_works(self) -> None:
         self._ai_failures = 0
-        self._ai_retry_at = self._ai_back = None
+        self._ai_retry_at = None
         for key in ("ai_down", "ai_missing"):
             ir.async_delete_issue(self.hass, DOMAIN, self._issue(key))
 
