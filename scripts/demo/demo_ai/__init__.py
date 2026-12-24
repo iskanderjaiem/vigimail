@@ -28,7 +28,13 @@ _WISHES = [
     (r"guest|voyageur", "dates", "Guests", "Voyageurs", "booking, réservation"),
     (r"trial|essai", "dates", "Free trials", "Essais gratuits", "free month, mois offert"),
     (r"power cut|coupure", "event", "Power cut", "Coupure", "works near, travaux près"),
-    (r"late|retard", "event", "Late parcel", "Colis en retard", "parcel, colis"),
+    (r"late\b|retard", "event", "Late parcel", "Colis en retard", "parcel, colis"),
+    (r"delivered|livré\b", "event", "Delivered", "Colis livrés", "parcel has landed, s'est posé"),
+    (r"pick-up|relais", "event", "To collect", "Point relais", "pick-up point, point relais"),
+    (r"video call|visio", "dates", "Video calls", "Visios", "project call, point projet"),
+    (r"school|école", "event", "School", "École", "oak school, des chênes"),
+    (r"camera|caméra", "event", "Camera", "Caméra", "camera lost, caméra perdue"),
+    (r"internet", "change", "Internet", "Internet", "internet bill, facture internet"),
     (r"parcel|colis|deliver|livraison", "dates", "Parcels", "Colis", "parcel, colis"),
     (r"payslip|paie", "absence", "Payslip", "Fiche de paie", "payslip, fiche de paie"),
     (r"food|repas|meal", "total", "Meals", "Repas livrés", "noodle, nouille"),
@@ -56,10 +62,52 @@ _SLOTS = [
         ("Popcorn TV free month ends", "Popcorn TV, fin du mois offert"),
         ("A free month of Popcorn TV.", "Un mois de Popcorn TV offert."),
     ),
+    (
+        r"Boat|Bateau",
+        ("Call with Maya", "Visio avec Maya"),
+        ("Maya invites you to a call.", "Maya vous invite à une visio."),
+    ),
     (r"", ("Power cut", "Coupure"), ("A power cut is planned.", "Une coupure est prévue.")),
 ]
+# What an email announces, and how to say it in English and in French
+_NEWS = [
+    (
+        r"[^.\n,]*(?:electricity will be off|sera coupée)[^\n]*",
+        ("A power cut is planned.", "Une coupure est prévue."),
+    ),
+    (
+        r"[^.\n]*\b(?:late|retard)\b[^.\n]*\.",
+        ("Your parcel: two days late.", "Votre colis : deux jours de retard."),
+    ),
+    (
+        r"[^.\n]*(?:been delivered|été livré)[^.\n]*\.",
+        ("Your parcel has been delivered to your door.", "Votre colis a été livré à votre porte."),
+    ),
+    (
+        r"[^.\n]*(?:waits for you|vous attend)[^.\n]*\.",
+        (
+            "Your parcel waits for you at the Corner Bakery.",
+            "Votre colis vous attend à la Boulangerie du Coin.",
+        ),
+    ),
+    (
+        r"[^.\n]*(?:museum|musée)[^.\n]*\.",
+        ("The school trip starts at eight.", "Le départ de la sortie scolaire est à huit heures."),
+    ),
+    (
+        r"[^.\n]*(?:is offline|hors ligne)[^.\n]*\.",
+        ("The garden camera is offline.", "La caméra du jardin est hors ligne."),
+    ),
+]
 # What the home has to do, up to the end of the sentence
-_THEN = re.compile(r"\b(?:run|start|turn (?:on|off)|lance|allume|éteins|active)\b[^,.]*")
+_THEN = re.compile(
+    r"\b(?:run|start|restart|say|send|turn|lance|allume|éteins|active|dis|mets|renvoie|redémarre)\b"
+    r"[^,.]*"
+)
+_COLORS = {
+    "red": "red|rouge", "orange": "orange", "yellow": "yellow|jaune", "green": "green|vert",
+    "blue": "blue|bleu",
+}  # fmt: skip
 _DAY = re.compile(r"(\d{1,2}) ([a-zéû]+) (\d{4})(?:\D{1,12}(\d{1,2}:\d\d))?", re.IGNORECASE)
 _MONTHS = [
     "january|janvier",
@@ -90,9 +138,11 @@ def _setup(instructions: str) -> dict[str, Any]:
     _, kind, english, french, words = _wish(request)
     percent = re.search(r"(\d+)\s?%", request)
     limit = re.search(r"(\d+)\s?€|€\s?(\d+)", request)
-    anyone = english in ("Power cut", "Late parcel", "Free trials")
+    anyone = english in ("Power cut", "Late parcel", "Free trials", "Delivered", "To collect")
+    in_french = "French" in instructions
+    words = words.split(", ")[in_french]
     return {
-        "name": french if "French" in instructions else english,
+        "name": french if in_french else english,
         "kind": kind,
         "search_words": words,
         "anyone": anyone,
@@ -106,17 +156,51 @@ def _setup(instructions: str) -> dict[str, Any]:
 
 
 def _action(instructions: str) -> dict[str, Any]:
-    """Find a scenario by the words of its name."""
+    """Find what acts by the words of its name."""
     request = _request(instructions)
-    rows = re.findall(r"^(\d+) \| \S+ \| (.*)$", instructions, re.M)
-    number = next((n for n, name in rows if name.lower() in request), "0")
+    able, _, sensors = instructions.partition("Its doors and motion sensors")
+
+    def named(text: str) -> list[tuple[str, str]]:
+        rows = re.findall(r"^(\d+) \| ([^|]+) \| (.*)$", text, re.M)
+        found = []
+        for number, kind, name in rows:
+            words = [word for word in re.findall(r"[^\W\d_]+", name.lower()) if len(word) > 3]
+            known = [word for word in words if word in request]
+            if known and (len(known) == len(words) or kind in ("speaker", "door", "motion")):
+                found.append((number, kind))
+        return found
+
     minutes = re.search(r"(\d+) min", request)
-    over = re.search(r"over|fini|terminé", request)
+    during = re.search(r"\b(?:during|pendant)\b", request)
+    over = re.search(r"when it is over|fini|terminé", request)
+    door = named(sensors) if re.search(r"door|porte", request) else []
+    speaks = re.search(r"\b(?:say|dis)\b", request)
+    do = "again" if re.search(r"restart|redémarre", request) else "on"
+    color = next((name for name, words in _COLORS.items() if re.search(words, request)), "")
     return {
-        "number": number,
-        "turn": "off" if re.search(r"turn off|éteins", request) else "on",
-        "when": "before" if minutes else "end" if over else "now",
+        "actions": [
+            {
+                "number": number,
+                "do": "off" if "robot" in kind or re.search(r"turn off|éteins", request) else do,
+                "color": color if kind == "light" else "",
+                "degrees": "",
+            }
+            for number, kind in named(able)
+            if (kind == "speaker") is bool(speaks)
+        ],
+        "when": "passing"
+        if door
+        else "before"
+        if minutes
+        else "start"
+        if during
+        else "end"
+        if over
+        else "now",
         "minutes": int(minutes[1]) if minutes else 0,
+        "limit": 0,
+        "sensor": door[0][0] if door else "0",
+        "back": bool(during or re.search(r"until|jusqu", request)),
     }
 
 
@@ -148,14 +232,12 @@ def _reading(instructions: str) -> dict[str, Any]:
     french = "French" in instructions
     names, says = next(slot[1:] for slot in _SLOTS if re.search(slot[0], email))
     summary = says[french]
-    if "- match:" in instructions and re.search("electricity will be off|coupée", email):
-        quote = re.search(r"[^.\n,]*(?:electricity will be off|sera coupée)[^\n]*", email)[0]
-        return {"match": True, "quote": quote, "summary": summary, **_when(email)}
-    if "- match:" in instructions:
-        late = re.search(r"[^.\n]*\b(?:late|retard)\b[^.\n]*\.", email)
-        said = ("two days late", "deux jours de retard") if late else ("tomorrow", "demain")
-        summary = f"Votre colis : {said[1]}." if french else f"Your parcel: {said[0]}."
-        return {"match": bool(late), "quote": late[0] if late else "", "summary": summary}
+    if "- news, one of:" in instructions:
+        for pattern, news in _NEWS:
+            if quote := re.search(pattern, email):
+                when = _when(email) if "coupée" in quote[0] or "off at" in quote[0] else {}
+                return {"news": "yes", "quote": quote[0], "summary": news[french], **when}
+        return {"news": "no", "quote": "", "summary": summary}
     if "- written:" in instructions:
         slots = [{"label": names[french], **_when(email)}] if _DAY.search(email) else []
         return {"relevant": True, "items": slots, "summary": summary}
@@ -181,6 +263,12 @@ _INBOX = [
         ("appointment", "know"),
         ("Dentist", "Dentiste"),
         ("Dr Rivera sees you at the clinic.", "Le Dr Rivera vous attend à la clinique."),
+    ),
+    (
+        r"Boat Calendar|Agenda Bateau",
+        ("appointment", "know"),
+        ("Video call", "Visio"),
+        ("Maya expects you on a video call.", "Maya vous attend en visio."),
     ),
     (
         r"Clear Water|Eau Claire",
@@ -302,13 +390,14 @@ def _morning(instructions: str) -> dict[str, Any]:
 
     def planned(day: str) -> str:
         told = [_with_hours(details, hours, french) for hours, _, details in facts.get(day, [])]
-        return (", et " if french else ", and ").join(told)
+        *others, last = told or [""]
+        return f"{', '.join(others)}, {'et' if french else 'and'} {last}" if others else last
 
     said = []
     if today := planned("Today"):
         said.append(today)
     if tomorrow := planned("Tomorrow"):
-        lower = re.sub(r"^(Le|Votre|Your)\b", lambda first: first[0].lower(), tomorrow)
+        lower = re.sub(r"\b(Le|Votre|Your)\b", lambda first: first[0].lower(), tomorrow)
         said.append(f"{'Demain' if french else 'Tomorrow'}, {lower}")
     said += [summary.rstrip(".") for _, summary, *_ in facts.get("Waits for them", [])]
     return {"text": " ".join(f"{sentence}." for sentence in said)}
