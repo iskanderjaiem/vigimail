@@ -133,7 +133,7 @@
       "step": {
         "user": {
           "title": "Worauf soll ich achten?",
-          "description": "Sag es mit deinen Worten. Zum Beispiel:\n- Trag die Lieferungen meiner Einkäufe in den Kalender ein\n- Achte auf geplante Stromabschaltungen\n- Achte auf schulfreie Tage\n- Sag mir, wenn mein NAS keinen Backup-Bericht mehr schickt\n- Sag mir, wenn meine Stromrechnung um mehr als 10 % steigt",
+          "description": "Sag es mit deinen Worten. Zum Beispiel:\n- Sag mir, wenn ein Paket zugestellt ist\n- Trag meine Videoanrufe in den Kalender ein\n- Sag mir, wenn mir die Schule schreibt\n- Sag mir, wenn meine Kamera offline ist\n- Sag mir, wenn meine Internetrechnung steigt\n\nSoll dein Zuhause auch etwas tun, schreib es auf die Vigimail-Seite im Menü.",
           "data": {
             "instruction": "Deine Bitte"
           },

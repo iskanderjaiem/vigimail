@@ -133,7 +133,7 @@
       "step": {
         "user": {
           "title": "¿Qué debo vigilar?",
-          "description": "Dilo con tus palabras. Por ejemplo:\n- Pon las entregas de mi compra en el calendario\n- Vigila los cortes de luz previstos\n- Vigila los días sin colegio\n- Avísame si mi NAS deja de enviar su informe de copia de seguridad\n- Avísame si mi factura de la luz sube más de un 10 %",
+          "description": "Dilo con tus palabras. Por ejemplo:\n- Avísame cuando entreguen un paquete\n- Pon mis videollamadas en el calendario\n- Avísame cuando me escriba el colegio\n- Avísame cuando mi cámara se quede sin conexión\n- Avísame cuando suba mi factura de internet\n\nPara que tu casa también actúe, escríbelo en la página Vigimail del menú.",
           "data": {
             "instruction": "Tu petición"
           },

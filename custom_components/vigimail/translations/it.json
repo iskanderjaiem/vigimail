@@ -133,7 +133,7 @@
       "step": {
         "user": {
           "title": "Cosa devo tenere d'occhio?",
-          "description": "Dillo con parole tue. Per esempio:\n- Metti le consegne della spesa nel calendario\n- Tieni d'occhio le interruzioni di corrente previste\n- Tieni d'occhio i giorni senza scuola\n- Avvisami se il mio NAS smette di inviare il rapporto di backup\n- Avvisami se la bolletta della luce aumenta di oltre il 10%",
+          "description": "Dillo con parole tue. Per esempio:\n- Avvisami quando un pacco viene consegnato\n- Metti le mie videochiamate nel calendario\n- Avvisami quando mi scrive la scuola\n- Avvisami quando la mia telecamera è offline\n- Avvisami quando la bolletta di internet aumenta\n\nPerché agisca anche la casa, scrivilo nella pagina Vigimail del menu.",
           "data": {
             "instruction": "La tua richiesta"
           },

@@ -133,7 +133,7 @@
       "step": {
         "user": {
           "title": "Que dois-je surveiller ?",
-          "description": "Dites-le avec vos mots. Par exemple :\n- Mets mes livraisons de courses dans le calendrier\n- Surveille les coupures de courant prévues\n- Surveille les jours sans école\n- Préviens-moi si mon NAS n'envoie plus son rapport de sauvegarde\n- Préviens-moi si ma facture d'électricité augmente de plus de 10 %",
+          "description": "Dites-le avec vos mots. Par exemple :\n- Préviens-moi quand un colis est livré\n- Mets mes visios dans le calendrier\n- Préviens-moi quand l'école m'écrit\n- Préviens-moi quand ma caméra est hors ligne\n- Préviens-moi quand ma facture internet augmente\n\nPour que la maison agisse aussi, écrivez-le sur la page Vigimail du menu.",
           "data": {
             "instruction": "Votre demande"
           },

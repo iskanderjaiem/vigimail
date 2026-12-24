@@ -133,7 +133,7 @@
       "step": {
         "user": {
           "title": "Waar moet ik op letten?",
-          "description": "Zeg het in je eigen woorden. Bijvoorbeeld:\n- Zet de bezorging van mijn boodschappen in de agenda\n- Let op geplande stroomonderbrekingen\n- Let op dagen zonder school\n- Laat het me weten als mijn NAS geen back-uprapport meer stuurt\n- Laat het me weten als mijn energierekening meer dan 10% stijgt",
+          "description": "Zeg het in je eigen woorden. Bijvoorbeeld:\n- Laat het me weten als er een pakket is bezorgd\n- Zet mijn videogesprekken in de agenda\n- Laat het me weten als de school me schrijft\n- Laat het me weten als mijn camera offline is\n- Laat het me weten als mijn internetrekening stijgt\n\nMoet je huis ook iets doen, schrijf het dan op de Vigimail-pagina in het menu.",
           "data": {
             "instruction": "Je verzoek"
           },

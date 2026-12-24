@@ -133,7 +133,7 @@
       "step": {
         "user": {
           "title": "What should I look out for?",
-          "description": "Say it in your own words. For example:\n- Put my grocery deliveries in the calendar\n- Look out for planned power cuts\n- Look out for days without school\n- Tell me if my NAS stops sending its backup report\n- Tell me when my electricity bill goes up by more than 10%",
+          "description": "Say it in your own words. For example:\n- Tell me when a parcel is delivered\n- Put my video calls in the calendar\n- Tell me when the school writes to me\n- Tell me when my camera goes offline\n- Tell me when my internet bill goes up\n\nTo make your home act as well, write it on the Vigimail page of the menu.",
           "data": {
             "instruction": "Your request"
           },
