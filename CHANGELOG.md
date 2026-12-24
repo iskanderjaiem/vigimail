@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- "When a parcel is delivered" waits for the delivery: an email that only announces it for later today does not count.
+- Opening the page no longer asks an AI that has reached its limit.
+- "1 email still to read", without an "s".
+
 ## 0.1.0
 
 First version.
