@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "47 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  home-assistant:
+    name: Home Assistant, ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: latest
+          - version: oldest supported
+            option: --oldest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: python3 scripts/setup.py ${{ matrix.option }}
+      - run: .venv/bin/ruff check
+      - run: .venv/bin/ruff format --check
+      - run: .venv/bin/pytest
+
+  google-sheets:
+    name: Google Sheets edition
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --test google-sheets/vigimail.test.mjs
