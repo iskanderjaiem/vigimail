@@ -87,6 +87,7 @@
   "morning_tomorrow": "Domani: {items}.",
   "morning_waiting": "Ti aspetta: {items}.",
   "morning_news": "Inoltre: {items}.",
+  "morning_between": "; ",
   "morning_nothing": "Niente di importante nelle tue email oggi.",
   "voice_ask": [
     "(cerca|guarda|chiedi) (nelle|alle) mie (email|mail) {question}",

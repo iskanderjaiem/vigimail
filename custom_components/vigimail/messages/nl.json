@@ -87,6 +87,7 @@
   "morning_tomorrow": "Morgen: {items}.",
   "morning_waiting": "Wacht op je: {items}.",
   "morning_news": "En ook: {items}.",
+  "morning_between": "; ",
   "morning_nothing": "Vandaag niets belangrijks in je e-mails.",
   "voice_ask": [
     "(zoek|kijk|vraag) (in|aan) mijn (e-mails|emails|mails|mail) [naar|of] {question}",
