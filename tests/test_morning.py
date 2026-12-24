@@ -148,6 +148,17 @@ async def test_without_the_ai(
     assert (await _news(hass))["text"] == "Your parcel comes at 14:00."
 
 
+async def test_the_right_weekday_without_the_ai(
+    hass: HomeAssistant, full: FakeImap, brain: Brain, setup: Setup
+) -> None:
+    """What was read before may hold a weekday that the AI guessed."""
+    brain.day = HomeAssistantError("quota exceeded")
+    entry = await setup(options=READ_ALL)
+    for note in entry.runtime_data.inbox.notes:
+        note.summary = "The technician comes on Friday 28 December."
+    assert "comes on Monday 28 December" in (await _news(hass))["text"]
+
+
 async def test_written_again_when_something_changed(
     hass: HomeAssistant, full: FakeImap, brain: Brain, setup: Setup, later: Any
 ) -> None:
