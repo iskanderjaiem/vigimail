@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect y="24" width="256" height="208" rx="50" fill="#0E6F78"/>
-  <path d="M46 90L114 155Q128 167 142 155L210 90" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="128" cy="82" r="28" fill="#FFB224"/>
+  <defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset=".08" stop-color="#2AA5B6"/><stop offset=".78" stop-color="#0B4B62"/></linearGradient>
+  <linearGradient id="letter" gradientUnits="userSpaceOnUse" x1="24" y1="104" x2="232" y2="246"><stop offset="0" stop-color="#40DEC9"/><stop offset="1" stop-color="#0E8E9D"/></linearGradient>
+  <clipPath id="shape"><path d="M18 47C18 20 30 10 49 20C80 36 103 45 128 45C153 45 176 36 207 20C226 10 238 20 238 47V178Q238 238 178 238H78Q18 238 18 178Z"/></clipPath></defs>
+  <g clip-path="url(#shape)"><path transform="translate(0 4.2)" d="M-10 94L108 190Q128 206 148 190L266 94V256H-10Z" fill="url(#letter)"/>
+  <path transform="translate(0 -4.2)" d="M-10 94L108 190Q128 206 148 190L266 94V-10H-10Z" fill="url(#face)"/>
+  <path d="M-10 94L108 190Q128 206 148 190L266 94" fill="none" stroke="#fff" stroke-width="10"/></g>
+  <circle cx="82" cy="104" r="41" fill="#fff"/><circle cx="89" cy="106" r="24" fill="#0A3547"/><circle cx="97" cy="97" r="7.5" fill="#fff"/><circle cx="174" cy="104" r="41" fill="#fff"/><circle cx="167" cy="106" r="24" fill="#0A3547"/><circle cx="175" cy="97" r="7.5" fill="#fff"/>
+  <path d="M110.72 135Q128 126 145.28 135Q143.28 155.1 128 167.4Q112.72 155.1 110.72 135Z" fill="#FFB938"/>
 </svg>
