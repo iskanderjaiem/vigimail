@@ -442,6 +442,15 @@ class VigimailPage extends HTMLElement {
 
   // -------------------------------------------------------------------------- the day
 
+  _follow(event, tip) {
+    if (tip.link) return this._go(tip.link);
+    return this._during(event, async () => {
+      if (Object.keys(tip.settings).length) return this._settle(tip.settings);
+      const { link } = await this._send("add_ai");
+      if (link) this._go(link);
+    });
+  }
+
   _showInvitation() {
     const { invite } = this._parts;
     const box = this._box;
@@ -474,13 +483,28 @@ class VigimailPage extends HTMLElement {
           this.t("read_on"),
         ),
       );
+    } else if (box.tip) {
+      invite.replaceChildren(
+        h("h2", {}, this.t("tip_title")),
+        h("p", {}, box.tip.text),
+        h(
+          "div",
+          { class: "row top" },
+          h(
+            "button",
+            { class: "main", onclick: (event) => this._follow(event, box.tip) },
+            box.tip.go,
+          ),
+          h("button", { onclick: () => this._send("hush") }, this.t("tip_later")),
+        ),
+      );
     } else invite.replaceChildren();
     invite.hidden = !invite.childNodes.length;
   }
 
   _showDay() {
     const { day } = this._parts;
-    const { morning, reading, read_all: readAll } = this._box;
+    const { morning, next, reading, read_all: readAll } = this._box;
     if (this._settling) return;
     day.hidden = !readAll;
     if (!readAll) return;
@@ -499,6 +523,7 @@ class VigimailPage extends HTMLElement {
       h("h2", {}, this.t("day_title")),
       h("p", { class: "big" }, morning.text || this.t(reading ? "day_soon" : "day_empty")),
       reading ? h("p", { class: "soft" }, this.t("reading", { count: reading })) : "",
+      next ? h("p", { class: "soft" }, this.t("next", { time: this._hour(next) })) : "",
       h(
         "div",
         { class: "row top" },
