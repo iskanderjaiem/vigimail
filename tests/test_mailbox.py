@@ -135,6 +135,31 @@ def test_waiting_for_an_email(mailbox: FakeImap) -> None:
     client.close()
 
 
+def test_waiting_for_somebody_to_read(mailbox: FakeImap) -> None:
+    mailbox.announces = True
+    mails = [mailbox.add("a@b.example", f"Email {number}") for number in range(3)]
+    client = _client(mailbox)
+    asked = [mail.uid for mail in mails[:2]]
+    assert client.unread(asked) == {*asked}
+    assert client.poll(mailbox.validity, 1, asked).unread == {*asked}
+    # Nobody asked: a server that renumbers its folder cannot tell either
+    assert client.poll(mailbox.validity, 1).unread == set()
+    assert client.poll(mailbox.validity + 1, 1, asked).unread is None
+
+    def read() -> None:
+        mails[0].seen = True
+
+    threading.Timer(0.1, read).start()
+    assert client.wait(0.3) is False
+    client.curious = True
+    mails[1].seen = True
+    assert client.wait(10) is True
+    client.close()
+    # Deleted: somebody took care of it
+    mailbox.mails.remove(mails[2])
+    assert client.unread([*asked, mails[2].uid]) == set()
+
+
 def test_recent_emails_first(mailbox: FakeImap) -> None:
     for days in (3, 1, 2, 500):
         mailbox.add("a@b.example", f"{days}", when=NOW - timedelta(days=days))

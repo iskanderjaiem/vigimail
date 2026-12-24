@@ -406,8 +406,9 @@ PARCELS = {
 
 def _event(sentence: str | None, summary: str = "Your parcel will be two days late.") -> Any:
     def read(_request: str, email: str) -> dict[str, Any]:
-        match = sentence is not None and "late" in email
-        return {"match": match, "quote": sentence if match else "", "summary": summary}
+        if sentence is None or "late" not in email:
+            return {"news": "no", "quote": "", "summary": summary}
+        return {"news": "yes", "quote": sentence, "summary": summary}
 
     return read
 
@@ -463,7 +464,7 @@ async def test_an_announcement_with_a_date(
 ) -> None:
     quote = "The power will be off on Tuesday 5 January 2027 from 9 am to 1 pm."
     outage = {
-        "match": True,
+        "news": "yes",
         "quote": quote,
         "summary": "The power goes off on Tuesday morning.",
         "start": "2027-01-05 09:00",
@@ -482,7 +483,7 @@ async def test_an_announcement_with_a_date(
 
     later_text = "The power will be off on Wednesday 6 January 2027."
     brain.read = lambda *_: {
-        "match": True,
+        "news": "yes",
         "quote": later_text,
         "summary": "The power cut moves to Wednesday.",
         "start": "2027-01-06",
@@ -498,7 +499,7 @@ async def test_an_announcement_with_a_date(
 
     # Called off: an automation that gets ready for a power cut must not hear of a new one
     off = "The works on 6 January are called off."
-    brain.read = lambda *_: {"match": True, "quote": off, "summary": "No cut.", "cancelled": "1"}
+    brain.read = lambda *_: {"news": "yes", "quote": off, "summary": "No cut.", "cancelled": "1"}
     mailbox.add("Kilowatt <info@kilowatt.example>", "Good news", off, when=_at(2026, 12, 24, 10))
     await later(until=_at(2026, 12, 24, 11))
     assert [alert.data["type"] for alert in alerts] == ["happened", "cancelled"]
@@ -981,7 +982,7 @@ async def test_a_link_hidden_in_the_subject(
     """Notifications understand Markdown."""
     await setup(PARCELS)
     trap = "[your parcel is late](https://evil.example)"
-    brain.read = lambda *_: {"match": True, "quote": "is late", "summary": f"See {trap}"}
+    brain.read = lambda *_: {"news": "yes", "quote": "is late", "summary": f"See {trap}"}
     mailbox.add("Parcel [x](www.evil.example) <hi@parcelpigeon.example>", trap, "It is late.")
     await later(minutes=15)
     [shown] = hass.data["persistent_notification"].values()

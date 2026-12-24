@@ -48,7 +48,7 @@ class Brain:
         self.read: Callable[[str, str], Answer] = self.read_total
         self.gists: dict[str, dict[str, Any]] = {}
         """What to say about the emails that hold some words."""
-        self.action: Answer = {"number": "0"}
+        self.action: Answer = {"actions": []}
         self.plan: dict[str, Any] = {"answer": ""}
         self.found: dict[str, Any] = {"found": False, "answer": ""}
         self.day: Answer = {"text": "Your day, in a few words."}

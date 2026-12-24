@@ -101,6 +101,45 @@ async def test_a_server_that_renumbers(
     assert len(alerts) == 1
 
 
+async def test_an_email_that_was_read(
+    hass: HomeAssistant, mailbox: FakeImap, brain: Brain, setup: Setup, later: Any
+) -> None:
+    """A lamp can wait for that. The alert is still there until the person dismisses it."""
+    text = "The trip is cancelled."
+    brain.read = lambda *_: {"news": "yes", "quote": text, "summary": text}
+    watch = {"name": "School", "kind": "event", "senders": ["school.example"], "instruction": "x"}
+
+    def is_read() -> bool | None:
+        return hass.states.get("binary_sensor.school_alert").attributes.get("read")
+
+    entry = await setup(watch)
+    first = mailbox.add("School <hello@school.example>", "The trip", text)
+    await later(minutes=1)
+    assert is_read() is False
+    # Remembered after a restart
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert is_read() is False
+    first.seen = True
+    await later(minutes=15)
+    assert is_read() is True
+
+    # Read on a phone before the home had the time to tell
+    text = "The trip is on again."
+    mailbox.add("School <hello@school.example>", "News", text).seen = True
+    await later(minutes=1)
+    assert hass.states.get("binary_sensor.school_alert").attributes["message"] == text
+    assert is_read() is True
+
+    # The numbers do not mean anything any more
+    text = "The trip starts at eight."
+    mailbox.add("School <hello@school.example>", "Bus", text)
+    await later(minutes=1)
+    mailbox.renumber()
+    await later(minutes=15)
+    assert is_read() is False
+
+
 async def test_a_server_out_of_reach(
     hass: HomeAssistant, mailbox: FakeImap, brain: Brain, setup: Setup, later: Any
 ) -> None:
@@ -395,7 +434,7 @@ async def test_an_email_is_read_as_soon_as_it_comes(
 ) -> None:
     mailbox.announces = True
     text = "Our sensors found a leak."
-    brain.read = lambda *_: {"match": True, "quote": text, "summary": "A leak."}
+    brain.read = lambda *_: {"news": "yes", "quote": text, "summary": "A leak."}
     watch = {"name": "Leak", "kind": "event", "senders": ["water.example"], "instruction": "Leaks"}
     entry = await setup(watch)
     # Wait for the listener to be ready, then for the alert. The clock of the test stands still

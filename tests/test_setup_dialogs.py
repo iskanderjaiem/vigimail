@@ -367,7 +367,7 @@ async def test_words_nobody_sees(
     announced = "A price increase is coming in January."
     for days in range(6, 12):
         mailbox.add("TV <a@tv.example>", "News", announced, when=NOW - timedelta(days=days))
-    brain.read = lambda *_: {"match": True, "quote": announced, "summary": "Prices go up."}
+    brain.read = lambda *_: {"news": "yes", "quote": announced, "summary": "Prices go up."}
     entry = await setup()
     result = await _watch(hass, entry)
     result = await _go(hass, result, {"instruction": "Tell me when a price increase is announced"})
@@ -421,19 +421,19 @@ async def test_dates_for_the_home_alone(
 
 
 @pytest.mark.parametrize(
-    ("match", "verdict"),
-    [(True, "This one would have raised an alert."), (False, "This one is not worth an alert.")],
+    ("news", "verdict"),
+    [("yes", "This one would have raised an alert."), ("no", "This one is not worth an alert.")],
 )
 async def test_would_it_have_told_me(
     hass: HomeAssistant,
     mailbox: FakeImap,
     brain: Brain,
     setup: Setup,
-    match: bool,
+    news: str,
     verdict: str,
 ) -> None:
     brain.understanding |= {"kind": "event", "name": "Parcels"}
-    brain.read = lambda *_: {"match": match, "quote": "It is late.", "summary": "A parcel."}
+    brain.read = lambda *_: {"news": news, "quote": "It is late.", "summary": "A parcel."}
     mailbox.add("Pigeon <a@pigeon.example>", "Your bill, electricity", "It is late.", when=NOW)
     entry = await setup()
     result = await _watch(hass, entry)

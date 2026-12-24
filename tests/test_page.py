@@ -142,6 +142,9 @@ async def test_what_goes_wrong(
     question = {"question": "When does my parcel arrive?", "language": "en"}
     brain.next = [HomeAssistantError("quota exceeded")]
     assert await browser("ask", **question) == {"code": "ai_down", "message": "quota exceeded"}
+    brain.next = [HomeAssistantError("Quota exceeded. Please retry in 3h0m9.5s.")]
+    back = (dt_util.utcnow() + timedelta(hours=3, seconds=10)).isoformat()
+    assert await browser("ask", **question) == {"code": "ai_spent", "message": back}
     brain.plan = {"answer": "", "searches": "parcel"}
     full.offline = True
     assert (await browser("ask", **question))["code"] == "mailbox"
@@ -378,7 +381,23 @@ async def test_a_scenario_from_the_page(
     [watch] = box["watches"]
     assert (watch["whens"], watch["automations"]) == (["now", "above", "below"], [])
 
-    choice = {"what": "on:light.porch", "when": "above", "minutes": 15, "limit": 50}
+    choice = {
+        "what": "on:light.porch",
+        "when": "above",
+        "minutes": 15,
+        "limit": 50,
+        "sensor": "",
+        "color": "red",
+        "degrees": None,
+        "back": False,
+    }
+    [group, *_] = (await browser("offers"))["offers"]
+    assert group == {
+        "word": "on",
+        "options": [
+            {"what": "on:light.porch", "name": "Porch", "back": True, "color": False},
+        ],
+    }
     answer = await browser("automation", watch="watch0", **choice)
     assert answer["config"]["alias"] == "Electricity → Porch"
     # The page saves it the way the editor of Home Assistant does
@@ -395,9 +414,39 @@ async def test_a_scenario_from_the_page(
         "code"
     ] == "failed"
     assert (await browser("automation", watch="other", **choice))["code"] == "failed"
-    for wrong in ({"what": "light"}, {"when": "whenever"}, {"minutes": 0}):
+    wrongs = ({"what": "light"}, {"when": "whenever"}, {"minutes": 0}, {"color": "mauve"})
+    for wrong in (*wrongs, {"what": "open:light.porch"}, {"sensor": "door"}):
         answer = await browser("automation", watch="watch0", **choice | wrong)
         assert answer["code"] == "invalid_format"
+
+
+async def test_which_door(
+    hass: HomeAssistant, mailbox: FakeImap, brain: Brain, setup: Setup, browse: Any
+) -> None:
+    hass.states.async_set("light.porch", "off", {"friendly_name": "Porch"})
+    waiting = {"name": "To collect", "kind": "event", "instruction": "My parcels to collect"}
+    browser = await browse(await setup(waiting | {"senders": ["pigeon.example"]}))
+    [watch] = (await browser.open())["watches"]
+    # Nothing at home notices that somebody comes by
+    assert "passing" not in watch["whens"]
+    choice = {
+        "watch": "watch0",
+        "what": "on:light.porch",
+        "when": "passing",
+        "minutes": 15,
+        "limit": 0,
+        "color": "",
+        "degrees": None,
+        "back": False,
+    }
+    door = "binary_sensor.front_door"
+    assert (await browser("automation", sensor=door, **choice))["code"] == "failed"
+
+    hass.states.async_set(door, "off", {"device_class": "door"})
+    brain.understanding = brain.understanding | {"kind": "event"}
+    assert "passing" in (await browser("propose", request="My parcels to collect"))["whens"]
+    assert (await browser("automation", sensor="", **choice))["code"] == "failed"
+    assert (await browser("automation", sensor=door, **choice))["config"]["alias"]
 
 
 async def test_what_was_understood(
@@ -406,13 +455,21 @@ async def test_what_was_understood(
     hass.states.async_set("light.porch", "off", {"friendly_name": "Porch"})
     browser = await browse(await setup())
     brain.understanding = brain.understanding | {"then": "turn off the porch"}
-    brain.action = {"number": "1", "turn": "off", "when": "above", "limit": 50}
+    entry = {"number": "1", "do": "off", "color": "", "degrees": ""}
+    brain.action = {"actions": [entry], "when": "above", "limit": 50}
     found = await browser("propose", request="Above €50, turn off the porch")
     assert found["then"] == "turn off the porch"
     assert found["whens"] == ["now", "above", "below"]
-    assert found["action"] == {
-        "what": "off:light.porch",
-        "when": "above",
-        "minutes": 15,
-        "limit": 50.0,
-    }
+    assert found["actions"] == [
+        {
+            "what": "off:light.porch",
+            "when": "above",
+            "minutes": 15,
+            "limit": 50.0,
+            "sensor": "",
+            "color": "",
+            "degrees": None,
+            "back": False,
+        }
+    ]
+    assert [group["word"] for group in found["offers"]] == ["on", "off"]

@@ -10,10 +10,12 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.vigimail.assistant import _asked_to_wait
 from custom_components.vigimail.const import CONF_READ_ALL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from .conftest import BILLS, DENTIST, MAYA, NOW, PARCEL, READ_ALL, Setup
 from .fake_ai import Brain, emails_of
@@ -284,6 +286,58 @@ async def test_an_ai_that_is_down(full: FakeImap, brain: Brain, setup: Setup, la
     assert brain.count("inbox") == 2
     assert not _inbox(entry).waiting
     assert len(_inbox(entry).notes) == 4
+
+
+SPENT = "You exceeded your current quota, limit: 500. Please retry in"
+
+
+async def test_an_ai_that_has_said_enough(
+    full: FakeImap, brain: Brain, setup: Setup, later: Any
+) -> None:
+    """A free plan stops for the day, and says when it goes on."""
+    brain.next = [HomeAssistantError(f"{SPENT} 2h27m4.744542668s.")]
+    entry = await setup(options=READ_ALL)
+    coordinator = entry.runtime_data
+    back = dt_util.utcnow() + timedelta(hours=2, minutes=27, seconds=5)
+    assert coordinator.ai_back == back
+    assert coordinator.ai_problem == ""
+    # Nothing is asked in the meantime, and nothing counts
+    await later(hours=2)
+    assert (brain.count("inbox"), coordinator.calls_today) == (1, 0)
+    assert _inbox(entry).waiting == 4
+    await later(minutes=28)
+    assert coordinator.ai_back is None
+    assert (brain.count("inbox"), coordinator.calls_today) == (2, 2)
+    assert len(_inbox(entry).notes) == 4
+
+
+async def test_an_ai_that_is_back_in_a_moment(full: FakeImap, brain: Brain, setup: Setup) -> None:
+    """So many questions in a minute, and no more."""
+    refusal = HomeAssistantError("Rate limited")
+    # Some integrations keep the rest for the log
+    refusal.__cause__ = ValueError("Rate limit reached. Please try again in 20s.")
+    brain.next = [refusal]
+    with patch("custom_components.vigimail.assistant.asyncio.sleep") as sleep:
+        entry = await setup(options=READ_ALL)
+    assert 21 in [call.args[0] for call in sleep.await_args_list]
+    assert entry.runtime_data.ai_back is None
+    assert len(_inbox(entry).notes) == 4
+
+
+@pytest.mark.parametrize(
+    ("said", "seconds"),
+    [
+        ("Please retry in 7h27m4.744542668s.", 26825),
+        ("Please retry in 27.3s.", 28),
+        ("Please try again in 7m12s. Visit the site", 433),
+        ("Please try again in 1h.", 3601),
+        ("Please try again in 120ms.", 0),
+        ("Please try again in a moment.", 0),
+        ("Error talking to the AI", 0),
+    ],
+)
+def test_when_the_ai_is_back(said: str, seconds: int) -> None:
+    assert _asked_to_wait(HomeAssistantError(said)).total_seconds() == seconds
 
 
 async def test_a_question_that_gets_lost(

@@ -39,6 +39,8 @@ class StoredMail:
     """A sender that breaks the rules."""
     category: str = "primary"
     """Where Gmail sorts it."""
+    seen: bool = False
+    """Somebody has read it."""
 
     @property
     def raw(self) -> bytes:
@@ -195,6 +197,8 @@ class FakeImap:
                         found = [mail for mail in found if mail.uid >= min(first, last)]
                     else:
                         found = [mail for mail in found if str(mail.uid) in numbers.split(",")]
+                case "UNSEEN":
+                    found = [mail for mail in found if not mail.seen]
                 case "SINCE":
                     day, month, year = next(words).split("-")
                     since = date(int(year), _MONTHS.index(month) + 1, int(day))
@@ -239,6 +243,8 @@ class _Connection(socketserver.StreamRequestHandler):
 
     known = 0
     """The emails this client has heard of."""
+    read = 0
+    """And how many of them were read."""
 
     def _say(self, line: str) -> None:
         self.wfile.write(line.encode() + b"\r\n")
@@ -247,6 +253,10 @@ class _Connection(socketserver.StreamRequestHandler):
         if len(box.mails) != self.known:
             self.known = len(box.mails)
             self._say(f"* {self.known} EXISTS")
+        read = sum(mail.seen for mail in box.mails)
+        if read != self.read:
+            self.read = read
+            self._say("* 1 FETCH (FLAGS (\\Seen))")
 
     def handle(self) -> None:
         box: FakeImap = self.server.box  # type: ignore[attr-defined]
@@ -311,6 +321,7 @@ class _Connection(socketserver.StreamRequestHandler):
                     return True
                 self._say("* FLAGS (\\Seen)")
                 self.known = len(box.mails)
+                self.read = sum(mail.seen for mail in box.mails)
                 self._say(f"* {self.known} EXISTS")
                 self._say(f"* OK [UIDVALIDITY {box.validity}] UIDs valid.")
                 self._say(f"* OK [UIDNEXT {box.next_uid}] Predicted next UID.")
