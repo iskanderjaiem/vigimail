@@ -413,21 +413,23 @@ async def test_what_the_home_can_do(
         "9 | speaker | Kitchen",
     ]
     assert table(sensors(hass)) == "1 | door | Front door"
-    assert [
-        asked(hass, found[number - 1], do)
-        for number, do in ((1, "off"), (3, "off"), (5, "again"), (9, "on"), (7, ""), (8, "off"))
-    ] == [
-        "script.delivery",
-        "off:light.porch",
-        "again:switch.pump",
-        "say:media_player.kitchen",
-        "on:cover.bedroom",
-        "off:vacuum.robot",
-    ]
-    # This one can only go back to its dock
-    assert asked(hass, found[7], "on") == ""
+    wanted = {
+        (1, "off"): "script.delivery",
+        (3, "off"): "off:light.porch",
+        (5, "again"): "again:switch.pump",
+        (9, "on"): "say:media_player.kitchen",
+        # It speaks, and leaves the music alone
+        (9, "pause"): "",
+        (7, ""): "on:cover.bedroom",
+        # This one can only go back to its dock
+        (8, "off"): "off:vacuum.robot",
+        (8, "pause"): "off:vacuum.robot",
+        (8, "on"): "",
+    }
+    assert {(n, do): asked(hass, found[n - 1], do) for n, do in wanted} == wanted
     # A robot that has started comes home by itself
     assert not can_go_back("on:vacuum.robot")
+    assert can_go_back("pause:vacuum.robot")
 
     words = {group["word"]: group["options"] for group in offers(hass)}
     assert list(words) == [
@@ -634,6 +636,7 @@ async def test_a_warm_home(
 
 @pytest.mark.usefixtures("devices", "morning")
 @pytest.mark.parametrize("before", ["cleaning", "docked"])
+@pytest.mark.parametrize(("do", "during"), [("pause", "paused"), ("off", "docked")])
 async def test_a_robot_out_of_the_way(
     hass: HomeAssistant,
     mailbox: FakeImap,
@@ -641,18 +644,20 @@ async def test_a_robot_out_of_the_way(
     setup: Setup,
     freezer: Any,
     before: str,
+    do: str,
+    during: str,
 ) -> None:
-    """It waits on its dock, and goes on with its work, if any, when the call is over."""
+    """It gets a break, and goes on with its work, if any, when the call is over."""
     robot = "vacuum.demo_vacuum_0_ground_floor"
     service = "start" if before == "cleaning" else "return_to_base"
     await _call(hass, f"vacuum.{service}", entity_id=robot)
     _slot(mailbox, brain, datetime(2026, 12, 23, 9, tzinfo=PARIS), "11:00", "14:00")
     entry = await setup(GROCERIES)
-    await _link(hass, entry, Action(f"off:{robot}", When.START, back=True))
+    await _link(hass, entry, Action(f"{do}:{robot}", When.START, back=True))
     await _wait(hass, freezer, 10, 55)
     assert hass.states.get(robot).state == before
     await _wait(hass, freezer, 11, 5)
-    assert hass.states.get(robot).state == "docked"
+    assert hass.states.get(robot).state == (during if before == "cleaning" else "docked")
     assert (hass.states.get("scene.vigimail_1") is None) is (before == "docked")
     await _wait(hass, freezer, 14, 5)
     assert hass.states.get(robot).state == before

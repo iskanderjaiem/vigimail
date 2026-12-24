@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.vigimail.assistant import _asked_to_wait
+from custom_components.vigimail.assistant import _enough
 from custom_components.vigimail.const import CONF_READ_ALL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -337,7 +337,8 @@ async def test_an_ai_that_is_back_in_a_moment(full: FakeImap, brain: Brain, setu
     ],
 )
 def test_when_the_ai_is_back(said: str, seconds: int) -> None:
-    assert _asked_to_wait(HomeAssistantError(said)).total_seconds() == seconds
+    enough = _enough(HomeAssistantError(said))
+    assert (enough.wait.total_seconds() if enough else 0) == seconds
 
 
 async def test_a_question_that_gets_lost(
