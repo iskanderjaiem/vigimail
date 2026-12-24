@@ -106,6 +106,8 @@ class Poll:
     validity: int
     last_uid: int
     headers: list[MailHeader] = field(default_factory=list)
+    unread: set[int] | None = None
+    """Among the emails that were asked about. None when the server cannot tell."""
 
 
 def _quote(value: str) -> str:
@@ -195,6 +197,8 @@ class Mailbox:
         """Stay signed in from one question to the next, until `close`."""
         self.announces = False
         """The server can tell about a new email right away."""
+        self.curious = False
+        """Somebody wants to know as well when an email is read."""
         self._sorts_ads: bool | None = None
 
     def twin(self) -> Mailbox:
@@ -341,8 +345,11 @@ class Mailbox:
             assert self._folder is not None
             return self._folder
 
-    def poll(self, validity: int | None, last_uid: int) -> Poll:
-        """Return the headers of the emails received since the last check."""
+    def poll(self, validity: int | None, last_uid: int, asked: Iterable[int] = ()) -> Poll:
+        """Return the headers of the emails received since the last check.
+
+        Also tell which emails among some others are still unread.
+        """
         # What is new is announced when the folder is opened
         self.close()
         with self._session() as client:
@@ -354,26 +361,38 @@ class Mailbox:
             if validity is None or validity != current:
                 # First check, or the server renumbered everything
                 return Poll(current, newest)
+            unread = self._unread(client, asked)
             if newest <= last_uid:
-                return Poll(current, last_uid)
+                return Poll(current, last_uid, unread=unread)
             uids = [uid for uid in self._uids(client, "UID", f"{last_uid + 1}:*") if uid > last_uid]
             headers = self._headers(client, sorted(uids)[-_MAX_NEW:])
-            return Poll(current, max([newest, last_uid, *uids]), headers)
+            return Poll(current, max([newest, last_uid, *uids]), headers, unread)
+
+    def unread(self, asked: Iterable[int]) -> set[int]:
+        """Return which of these emails nobody has read yet."""
+        with self._session() as client:
+            return self._unread(client, asked)
+
+    def _unread(self, client: imaplib.IMAP4, asked: Iterable[int]) -> set[int]:
+        numbers = ",".join(map(str, asked))
+        return set(self._uids(client, "UID", numbers, "UNSEEN")) if numbers else set()
 
     def wait(self, duration: float) -> bool:
-        """Wait until the server announces an email. Return if it did.
+        """Wait until the server announces something. Return if it did.
 
         The connection stays open for the next time.
         """
         self.keep = True
         with self._session() as client:
+            # `FETCH`: somebody read an email, on a phone for example
+            telling = ("EXISTS", "FETCH") if self.curious else ("EXISTS",)
             # Something may have come between two waits
-            news = self._number(client, "EXISTS")
+            news = any(client.response(kind)[1] != [None] for kind in telling)
             again, self._heard = self._heard is client, client
-            if again and news is not None:
+            if again and news:
                 return True
             with client.idle(duration) as announcements:
-                return any(kind == "EXISTS" for kind, _ in announcements)
+                return any(kind in telling for kind, _ in announcements)
 
     def search_words(
         self, words: Iterable[str], since: date, limit: int = 300, *, whole: bool = False
@@ -645,6 +664,10 @@ class Listener(threading.Thread):
             if came and not self._over.is_set():
                 self._arrived()
         self._mailbox.close()
+
+    def listen_for_reading(self, wanted: bool) -> None:
+        """Also hear when an email is read."""
+        self._mailbox.curious = wanted
 
     def stop(self) -> None:
         """Hang up, and wait for the end."""

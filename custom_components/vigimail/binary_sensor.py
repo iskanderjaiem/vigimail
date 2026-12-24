@@ -74,5 +74,6 @@ class AlertSensor(WatchEntity, BinarySensorEntity):
             "type": alert.type.value,
             "message": alert.message,
             "since": alert.at,
+            "read": alert.read,
             **alert.data,
         }

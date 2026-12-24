@@ -38,7 +38,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 
 from . import prompts
-from .actions import MOST_MINUTES, Action, When, choices, chosen, table
+from .actions import MOST_MINUTES, Action, When
 from .amounts import (
     NUMBER_RE,
     Amount,
@@ -50,6 +50,7 @@ from .amounts import (
     unit_near,
 )
 from .const import LOGGER, Kind, Need, Period, Topic
+from .devices import COLORS, Choice, asked, choices, sensors, table
 from .mailbox import MailHeader
 from .mailtext import harmless
 from .models import Item, Reading, WatchConfig
@@ -65,6 +66,12 @@ _ONLINE = {
     "anthropic", "cloud", "google_generative_ai_conversation", "open_router", "openai_conversation"
 }  # fmt: skip
 _ONLINE_SECONDS = 7
+# Some say when they go on: "Please retry in 7h27m4.7s", "Please try again in 20s"
+_BACK_IN = re.compile(
+    r"try (?:again )?in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:(\d+)(?:\.\d+)?s)?", re.IGNORECASE
+)
+# Somebody who is there waits that long, rather than having to ask again
+_SHORT_BREAK = timedelta(seconds=30)
 _LEAST_PATIENCE = 40
 # How the texts of Vigimail address the person
 _MANNERS = {"de": "du", "en": "you", "es": "tú", "fr": "vous", "it": "tu", "nl": "je"}
@@ -98,6 +105,7 @@ _SMALL_WORDS = {
 _TEXT = TextSelector()
 _YES_NO = BooleanSelector()
 _NUMBER = NumberSelector(NumberSelectorConfig(min=0, mode=NumberSelectorMode.BOX, step="any"))
+_MOST_ACTIONS = 4
 
 
 class AIMissingError(Exception):
@@ -106,6 +114,16 @@ class AIMissingError(Exception):
 
 class AIUnavailableError(Exception):
     """The AI did not answer. Trying later makes sense."""
+
+
+class AISpentError(AIUnavailableError):
+    """The AI has answered all it may for now, and says when it goes on."""
+
+    def __init__(self, reason: str, wait: timedelta) -> None:
+        """Remember when to ask again."""
+        super().__init__(reason)
+        self.wait = wait
+        self.back = dt_util.utcnow() + wait
 
 
 class AIBusyError(AIUnavailableError):
@@ -339,6 +357,31 @@ def _numbers(answer: Any) -> list[int]:
     return [int(number) for number in re.findall(r"\d+", str(answer or ""))]
 
 
+def _asked_to_wait(err: HomeAssistantError) -> timedelta:
+    """Return how long the AI wants to be left alone, nothing when it does not say."""
+    # Some integrations keep what the AI says for the log
+    found = _BACK_IN.search(f"{err} {err.__cause__ or ''}")
+    hours, minutes, seconds = (int(part or 0) for part in found.groups()) if found else (0, 0, 0)
+    wait = timedelta(hours=hours, minutes=minutes, seconds=seconds)
+    return wait + timedelta(seconds=1) if wait else wait
+
+
+def _degrees(answer: Any) -> float | None:
+    """Return a temperature such as `20.5` or `20,5 °C`."""
+    found = re.search(r"\d+(?:[.,]\d+)?", str(answer or ""))
+    return float(found[0].replace(",", ".")) or None if found else None
+
+
+def _word(answer: Any) -> str:
+    return str(answer or "").strip().lower()
+
+
+def _picked(listed: list[Choice], answer: Any) -> Choice | None:
+    """Return a line of a list by its number."""
+    number = next(iter(_numbers(answer)), 0)
+    return listed[number - 1] if 0 < number <= len(listed) else None
+
+
 def is_backed(answer: str, sources: str) -> bool:
     """Return if the hours, the amounts and the references of an answer come from the emails.
 
@@ -464,11 +507,12 @@ class Assistant:
                 raise AIUnavailableError(str(err) or err.__class__.__name__) from err
             except HomeAssistantError as err:
                 reason = str(err) or err.__class__.__name__
-                if _BUSY.search(reason):
+                wait = _asked_to_wait(err)
+                if wait or _BUSY.search(reason):
                     if self._on_call:
                         # Nobody counts this one
                         self._on_call(-1)
-                    raise AIFullError(reason) from err
+                    raise (AISpentError(reason, wait) if wait else AIFullError(reason)) from err
                 if _HICCUP.search(reason):
                     raise AIUnclearError(reason) from err
                 raise AIUnavailableError(reason) from err
@@ -499,10 +543,20 @@ class Assistant:
         for _ in range(2):
             try:
                 return await self._ask(name, instructions, fields)
+            except AISpentError as err:
+                await self._wait_for(err)
             except AIFullError as err:
                 LOGGER.debug("Asking again: %s", err)
                 await asyncio.sleep(_PAUSE)
         return await self._ask(name, instructions, fields)
+
+    @staticmethod
+    async def _wait_for(err: AISpentError) -> None:
+        """Wait for an AI that is soon back. Give up when it takes hours."""
+        if err.wait > _SHORT_BREAK:
+            raise err
+        LOGGER.debug("Asking again when the AI is back: %s", err)
+        await asyncio.sleep(err.wait.total_seconds())
 
     # --------------------------------------------------------------- setting up a watch
 
@@ -514,6 +568,8 @@ class Assistant:
         for patience in tries:
             try:
                 return await self._ask(name, instructions, fields, patience=patience)
+            except AISpentError as err:
+                await self._wait_for(err)
             except (AIUnclearError, AIBusyError) as err:
                 LOGGER.debug("Asking again: %s", err)
                 if isinstance(err, AIBusyError):
@@ -588,28 +644,48 @@ class Assistant:
         numbers = {int(number) for number in re.findall(r"\d+", str(answer.get("groups")))}
         return [group for index, group in enumerate(groups, start=1) if index in numbers]
 
-    async def async_choose_action(self, request: str, then: str) -> Action:
+    async def async_choose_actions(self, request: str, then: str) -> list[Action]:
         """Find what the home has to do in what it can do."""
-        found = choices(self._hass)
+        found, doors = choices(self._hass), sensors(self._hass)
         answer = await self._ask_now(
             "action",
-            prompts.choose_action(request, then, table(found)),
+            prompts.choose_actions(request, then, table(found), table(doors)),
             {
-                vol.Required("number"): _TEXT,
-                vol.Optional("turn"): _TEXT,
-                vol.Optional("when"): _TEXT,
-                vol.Optional("minutes"): _NUMBER,
-                vol.Optional("limit"): _NUMBER,
+                vol.Required("actions"): _objects(number=True, do=True, color=True, degrees=True),
+                vol.Required("when"): _TEXT,
+                vol.Required("minutes"): _NUMBER,
+                vol.Required("limit"): _NUMBER,
+                vol.Required("sensor"): _TEXT,
+                vol.Required("back"): _YES_NO,
             },
         )
-        number = next(iter(_numbers(answer.get("number"))), 0)
-        turn_off = str(answer.get("turn") or "").strip().lower() == "off"
-        return Action(
-            chosen(found, number, turn_off=turn_off),
-            _choice(When, answer.get("when"), When.NOW),
-            min(int(_float(answer.get("minutes"))), MOST_MINUTES) or 15,
-            _float(answer.get("limit")),
-        )
+        when, limit = _choice(When, answer.get("when"), When.NOW), _float(answer.get("limit"))
+        if when in (When.ABOVE, When.BELOW) and not limit:
+            # `When my bill goes up`
+            when = When.NOW
+        door = _picked(doors, answer.get("sensor")) if when is When.PASSING else None
+        common = {
+            "when": when,
+            "minutes": min(int(_float(answer.get("minutes"))), MOST_MINUTES) or 15,
+            "limit": limit,
+            "sensor": door.entity_id if door else "",
+            "back": answer.get("back") is True,
+        }
+        actions: dict[str, Action] = {}
+        entries = answer.get("actions")
+        for entry in entries[:_MOST_ACTIONS] if isinstance(entries, list) else ():
+            choice = _picked(found, entry.get("number")) if isinstance(entry, dict) else None
+            what = asked(self._hass, choice, _word(entry.get("do"))) if choice else ""
+            if not what:
+                continue
+            color = _word(entry.get("color"))
+            actions[what] = Action(
+                what,
+                color=color if color in COLORS else "",
+                degrees=_degrees(entry.get("degrees")),
+                **common,
+            )
+        return list(actions.values()) or [Action("", **common)]
 
     # -------------------------------------------------------------------- reading an email
 
@@ -653,7 +729,7 @@ class Assistant:
         if watch.kind is Kind.EVENT:
             return prompts.read_event(request, language, email, planned), {
                 vol.Required("facts"): _TEXT,
-                vol.Required("match"): _YES_NO,
+                vol.Required("news"): _TEXT,
                 vol.Required("quote"): _TEXT,
                 vol.Required("start"): _TEXT,
                 vol.Required("end"): _TEXT,
@@ -697,7 +773,8 @@ class Assistant:
         )
         content = f"{header.subject}\n{text}"
         if watch.kind is Kind.EVENT:
-            reading.match = answer.get("match") is True
+            news = _word(answer.get("news"))
+            reading.match, reading.over = news == "yes", news == "over"
             quote = squash(harmless(answer.get("quote"), 1000))
             reading.verified = not reading.match or (len(quote) > 5 and quote in squash(content))
             if reading.match and answer.get("start"):

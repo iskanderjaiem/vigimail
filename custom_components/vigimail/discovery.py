@@ -264,7 +264,7 @@ class Proposal:
     preview: Preview
     then: str = ""
     """What the home has to do, in the words of the person."""
-    action: Action | None = None
+    actions: list[Action] = field(default_factory=list)
     """The same, among what the home can do."""
 
     @callback
@@ -288,18 +288,18 @@ async def async_propose(
         name, data, then = await async_suggest(coordinator, request)
         watch = WatchConfig.from_data("preview", name, data)
         preview = await async_preview(coordinator, watch, read=read, try_pdf=read)
-    action = None
+    actions: list[Action] = []
     if read and then:
         # The person can still choose by hand
         with suppress(AIMissingError, AIUnavailableError, AIUnclearError):
-            action = await coordinator.assistant.async_choose_action(request, then)
-        if action and not action.what and squash(then) == squash(request):
+            actions = await coordinator.assistant.async_choose_actions(request, then)
+        if actions and not actions[0].what and squash(then) == squash(request):
             # `Put my shifts in the calendar` is for Vigimail, not for the home
-            then, action = "", None
+            then, actions = "", []
     data |= expectation(watch.kind, preview.cadence)
     if preview.read_pdf:
         data[CONF_READ_PDF] = True
-    return Proposal(WatchConfig.from_data("preview", name, data), data, preview, then, action)
+    return Proposal(WatchConfig.from_data("preview", name, data), data, preview, then, actions)
 
 
 async def async_preview(

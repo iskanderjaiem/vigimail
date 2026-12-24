@@ -188,6 +188,8 @@ class Reading:
 
     relevant: bool = True
     match: bool = False
+    over: bool = False
+    """What was announced before is settled."""
     items: list[Item] = field(default_factory=list)
     summary: str = ""
     source: str = "ai"
@@ -230,6 +232,9 @@ class Alert:
     message: str
     at: str
     data: dict[str, Any] = field(default_factory=dict)
+    mail: int | None = None
+    """The number of the email it comes from, until somebody has read it."""
+    read: bool = False
 
 
 @dataclass(slots=True)

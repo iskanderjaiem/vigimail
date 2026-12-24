@@ -115,6 +115,18 @@ def _voice(hass: HomeAssistant, language: str) -> dict[str, Any]:
     raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_voice")
 
 
+@callback
+def announcement(hass: HomeAssistant, target: str, text: str, language: str) -> dict[str, Any]:
+    """Return the action that says something on a satellite or a speaker."""
+    if target.startswith("assist_satellite."):
+        name, owner, data = "assist_satellite.announce", target, {"message": text}
+    else:
+        voice = _voice(hass, language)
+        name, owner = "tts.speak", voice.pop("entity_id")
+        data = {"media_player_entity_id": target, "message": text, **voice}
+    return {"action": name, "target": {"entity_id": owner}, "data": data}
+
+
 async def async_speak(
     hass: HomeAssistant,
     target: str,
@@ -126,15 +138,13 @@ async def async_speak(
 ) -> None:
     """Say a text. Problems are only raised when somebody waits for it."""
     try:
-        match target.partition(".")[0]:
-            case "assist_satellite":
-                data = {"entity_id": target, "message": text}
-                await hass.services.async_call("assist_satellite", "announce", data, blocking=True)
-            case "media_player":
-                data = _voice(hass, language) | {"media_player_entity_id": target, "message": text}
-                await hass.services.async_call("tts", "speak", data, blocking=True)
-            case _:
-                await async_send(hass, target, text, title, {"tag": "vigimail-morning"})
+        if target.partition(".")[0] in ("assist_satellite", "media_player"):
+            step = announcement(hass, target, text, language)
+            domain, _, service = step["action"].partition(".")
+            data = step["target"] | step["data"]
+            await hass.services.async_call(domain, service, data, blocking=True)
+        else:
+            await async_send(hass, target, text, title, {"tag": "vigimail-morning"})
     except HomeAssistantError as err:
         if strict:
             raise

@@ -33,7 +33,14 @@ from homeassistant.util import dt as dt_util
 from . import learner
 from .alerts import async_announce, async_deliver, async_withdraw
 from .amounts import is_month_name, names_day_after, squash
-from .assistant import AIMissingError, AIUnavailableError, AIUnclearError, Assistant, pick_ai
+from .assistant import (
+    AIMissingError,
+    AISpentError,
+    AIUnavailableError,
+    AIUnclearError,
+    Assistant,
+    pick_ai,
+)
 from .const import (
     CONF_AI_ENTITY,
     CONF_DAILY_LIMIT,
@@ -69,6 +76,7 @@ _SAVE_DELAY = 5
 _PATIENCE = timedelta(minutes=25)
 _MAX_TRIES = 2
 _BACKOFF = (1, 2, 5, 15, 30, 60, 120)
+_LONG_BREAK = timedelta(minutes=5)
 _DOUBLE_DAYS = 3
 _DATE = re.compile(
     r"""(?<![\d./-])(?:
@@ -193,10 +201,12 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
         self._ai_failures = 0
         self._ai_retry_at: datetime | None = None
         self._ai_error = ""
+        self._ai_back: datetime | None = None
         self._previews: dict[str, Reading] = {}
         self._imap_lock = asyncio.Lock()
         self._work_lock = asyncio.Lock()
         self._more = False
+        self._told = False
         self._listener: Listener | None = None
         self._stop_watching: CALLBACK_TYPE = lambda: None
         self._settings = self._weighty()
@@ -421,7 +431,8 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
     async def _async_update_data(self) -> None:
         """Look for new emails."""
         try:
-            poll = await self.async_imap(self.mailbox.poll, self._validity, self._last_uid)
+            asked = [alert.mail for alert in self._unread_alerts() if alert.mail]
+            poll = await self.async_imap(self.mailbox.poll, self._validity, self._last_uid, asked)
             renumbered = self._validity is not None and poll.validity != self._validity
             headers = poll.headers
             if renumbered and self.last_check:
@@ -446,6 +457,10 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
                 translation_key="cannot_connect",
                 translation_placeholders={"error": str(err)},
             ) from err
+        if renumbered:
+            for alert in self._unread_alerts():
+                alert.mail = None
+        self._mark_read(asked, poll.unread)
         self._refused_since = None
         self._validity, self._last_uid = poll.validity, poll.last_uid
         for header in headers:
@@ -506,12 +521,36 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
                     if not watch.state.started and not await self._first_look(watch):
                         break
                 await self._read_waiting()
+                await self._look_at_alerts()
                 await self._read_inbox()
         now = dt_util.now()
         for watch in list(self.watches.values()):
             await self._check_calendar(watch, now)
         await self.morning.async_tick(now)
         self.async_update_listeners()
+
+    def _unread_alerts(self) -> list[Alert]:
+        """Return the alerts about an email that nobody has read yet, as far as we know."""
+        alerts = (watch.state.alert for watch in self.watches.values())
+        return [alert for alert in alerts if alert and alert.mail and not alert.read]
+
+    @callback
+    def _mark_read(self, asked: list[int], unread: set[int] | None) -> None:
+        """Remember which emails somebody has read, for a lamp that waits for that."""
+        if unread is not None:
+            for alert in self._unread_alerts():
+                alert.read = alert.mail in asked and alert.mail not in unread
+        if self._listener:
+            self._listener.listen_for_reading(bool(self._unread_alerts()))
+
+    async def _look_at_alerts(self) -> None:
+        """See if somebody was faster, and has read an email before it was told."""
+        told, self._told = self._told, False
+        asked = [alert.mail for alert in self._unread_alerts() if alert.mail]
+        if told and asked:
+            with suppress(MailboxError):
+                self._mark_read(asked, await self.async_imap(self.mailbox.unread, asked))
+                self.async_update_listeners()
 
     async def _first_look(self, watch: Watch) -> bool:
         """Learn the current situation from past emails, without a word."""
@@ -777,6 +816,11 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
         return self._ai_error.partition("{")[0].strip(" :\n") if self._ai_failures > 2 else ""
 
     @property
+    def ai_back(self) -> datetime | None:
+        """Return when the AI goes on, after it reached its own limit for hours."""
+        return self._ai_back if self._ai_back and self._ai_back > dt_util.utcnow() else None
+
+    @property
     def daily_limit(self) -> int:
         """Return how many questions the AI may get in a day."""
         return int(self.config_entry.options.get(CONF_DAILY_LIMIT, DEFAULT_DAILY_LIMIT))
@@ -845,9 +889,15 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
         now = dt_util.utcnow()
         if self._ai_retry_at and now < self._ai_retry_at:
             return
+        self._ai_error = str(err)[:200]
+        if isinstance(err, AISpentError):
+            # It says when it goes on: trying before is pointless
+            LOGGER.info("The AI reached its own limit until %s", err.back)
+            self._ai_retry_at = err.back
+            self._ai_back = err.back if err.wait > _LONG_BREAK else None
+            return
         minutes = _BACKOFF[min(self._ai_failures, len(_BACKOFF) - 1)]
         self._ai_failures += 1
-        self._ai_error = str(err)[:200]
         self._ai_retry_at = now + timedelta(minutes=minutes)
         LOGGER.info("The AI did not answer, next try in %s minutes: %s", minutes, err)
         if self._ai_failures >= len(_BACKOFF):
@@ -856,7 +906,7 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
     @callback
     def _ai_works(self) -> None:
         self._ai_failures = 0
-        self._ai_retry_at = None
+        self._ai_retry_at = self._ai_back = None
         for key in ("ai_down", "ai_missing"):
             ir.async_delete_issue(self.hass, DOMAIN, self._issue(key))
 
@@ -1022,6 +1072,10 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
 
     async def _apply_event(self, watch: Watch, pending: Pending, reading: Reading) -> None:
         """Tell about an email that announces what the person waits for."""
+        told, sender = watch.state.alert, harmless(pending.header.sender_text)
+        if told and reading.over and told.data.get("sender") == sender:
+            # The camera is back, the parcel was collected
+            self.async_dismiss(watch.config.id)
         called_off = await self._plan(watch, pending, reading)
         if not reading.match or pending.silent or (called_off and not reading.items):
             return
@@ -1277,6 +1331,8 @@ class VigimailCoordinator(DataUpdateCoordinator[None]):
             }
         alert = Alert(kind, text, dt_util.utcnow().isoformat(), details)
         if not quiet:
+            if header:
+                alert.mail, self._told = header.uid, True
             watch.state.alert = alert
         self.save()
         self.async_update_listeners()

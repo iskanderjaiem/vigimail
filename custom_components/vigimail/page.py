@@ -16,7 +16,6 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import ATTR_DEVICE_CLASS, ATTR_RESTORED
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
@@ -24,8 +23,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .actions import MOST_MINUTES, PREFIX, Action, When, automation, linked, moments, possible
-from .assistant import AIMissingError, AIUnavailableError, AIUnclearError, ai_name
+from .actions import MOST_MINUTES, Action, When, automation, linked, moments, possible
+from .assistant import AIMissingError, AISpentError, AIUnavailableError, AIUnclearError, ai_name
 from .const import (
     CONF_AT,
     CONF_DAYS,
@@ -40,6 +39,7 @@ from .const import (
     Kind,
 )
 from .coordinator import VigimailConfigEntry, VigimailCoordinator, Watch, show
+from .devices import COLORS, PREFIX, offers, sensors
 from .discovery import Proposal, async_propose
 from .inbox import Note
 from .mailbox import MailboxError
@@ -56,7 +56,6 @@ _FILES = "/vigimail_files"
 _ELEMENT = "vigimail-page"
 _SEND_AFTER = 0.3
 _NEWS_DAYS = 3
-_PEOPLE = ("motion", "occupancy", "presence", "door", "opening")
 _PROPOSALS: HassKey[dict[str, Proposal]] = HassKey(f"{DOMAIN}_proposals")
 _LANGUAGES: HassKey[Languages] = HassKey(f"{DOMAIN}_languages")
 _SHOWN: HassKey[bool] = HassKey(f"{DOMAIN}_page")
@@ -80,6 +79,7 @@ async def async_setup_page(hass: HomeAssistant) -> None:
         _ask,
         _propose,
         _start,
+        _offer,
         _automate,
         _remove,
         _dismiss,
@@ -206,6 +206,7 @@ def _mailbox(entry: VigimailConfigEntry, messages: Messages) -> dict[str, Any]:
         "voice": bool(entry.options.get(CONF_VOICE)),
         "ai": ai_name(coordinator.hass, coordinator.ai_entity) if coordinator.ai_entity else None,
         "ai_problem": coordinator.ai_problem,
+        "ai_back": coordinator.ai_back.isoformat() if coordinator.ai_back else None,
         "requests": coordinator.calls_today,
         "limit": coordinator.daily_limit,
         "morning": {
@@ -232,21 +233,12 @@ def _mailbox(entry: VigimailConfigEntry, messages: Messages) -> dict[str, Any]:
 
 def _page(hass: HomeAssistant, messages: Messages) -> dict[str, Any]:
     entries: list[VigimailConfigEntry] = hass.config_entries.async_entries(DOMAIN)
-    people = [
-        state
-        for state in hass.states.async_all("binary_sensor")
-        if state.attributes.get(ATTR_DEVICE_CLASS) in _PEOPLE
-        and not state.attributes.get(ATTR_RESTORED)
-    ]
     return {
         "today": dt_util.now().date().isoformat(),
         "twelve_hours": messages.twelve_hours,
         "mailboxes": [_mailbox(entry, messages) for entry in entries],
         "speakers": [{"id": key, "name": name} for key, name in speakers(hass).items()],
-        "sensors": [
-            {"id": state.entity_id, "name": state.name}
-            for state in sorted(people, key=lambda state: state.name.casefold())
-        ],
+        "sensors": [{"id": sensor.entity_id, "name": sensor.name} for sensor in sensors(hass)],
     }
 
 
@@ -333,6 +325,8 @@ def _command(name: str, **fields: Any) -> Callable[[_Handler], Any]:
                 result = await handler(hass, entry.runtime_data, msg)
             except AIMissingError:
                 connection.send_error(msg["id"], "ai_missing", "")
+            except AISpentError as err:
+                connection.send_error(msg["id"], "ai_spent", err.back.isoformat())
             except (AIUnavailableError, AIUnclearError) as err:
                 LOGGER.info("The AI did not help the page: %s", err)
                 connection.send_error(msg["id"], "ai_down", str(err)[:300])
@@ -390,9 +384,10 @@ async def _propose(
         "words": watch.keywords,
         "reading": reading_lines(messages, watch, preview) if watch.needs_ai else [],
         "kind": watch.kind.value,
-        "whens": moments(watch.kind),
+        "whens": moments(hass, watch.kind),
         "then": proposal.then,
-        "action": asdict(proposal.action) if proposal.action else None,
+        "actions": [asdict(action) for action in proposal.actions],
+        "offers": offers(hass),
     }
 
 
@@ -411,13 +406,25 @@ async def _start(
     return {"watch": proposal.async_start(coordinator)}
 
 
+@_command("offers")
+async def _offer(
+    hass: HomeAssistant, coordinator: VigimailCoordinator, msg: _Message
+) -> dict[str, Any]:
+    """Return what the home can do."""
+    return {"offers": offers(hass)}
+
+
 @_command(
     "automation",
     watch=str,
-    what=vol.Match(r"^(on:|off:)?[a-z_]+\.[a-z0-9_]+$"),
+    what=vol.Match(r"^((on|off|again|say):)?[a-z_]+\.[a-z0-9_]+$"),
     when=vol.Coerce(When),
     minutes=vol.All(vol.Coerce(int), vol.Range(min=1, max=MOST_MINUTES)),
     limit=vol.Coerce(float),
+    sensor=vol.Any("", cv.entity_id),
+    color=vol.In(("", *COLORS)),
+    degrees=vol.Any(None, vol.Coerce(float)),
+    back=bool,
 )
 async def _automate(
     hass: HomeAssistant, coordinator: VigimailCoordinator, msg: _Message
@@ -426,8 +433,20 @@ async def _automate(
     watch = coordinator.watches.get(msg["watch"])
     if watch is None or msg["when"] not in possible(hass, watch):
         raise HomeAssistantError("This watch cannot do that yet")
-    action = Action(msg["what"], msg["when"], msg["minutes"], msg["limit"])
-    return {"id": f"{PREFIX}{uuid4().hex[:12]}", "config": automation(hass, watch, action)}
+    if msg["when"] is When.PASSING and not msg["sensor"]:
+        raise HomeAssistantError("A door or a motion sensor is missing")
+    action = Action(
+        msg["what"],
+        msg["when"],
+        msg["minutes"],
+        msg["limit"],
+        msg["sensor"],
+        msg["color"],
+        msg["degrees"],
+        msg["back"],
+    )
+    key = f"{PREFIX}{uuid4().hex[:12]}"
+    return {"id": key, "config": automation(hass, watch, action, key)}
 
 
 @_command("remove", watch=str)

@@ -6,6 +6,8 @@ answers, stay in the person's language.
 
 from __future__ import annotations
 
+from .devices import COLORS
+
 REQUEST_MAX = 1500
 
 
@@ -29,8 +31,8 @@ Settings:
 - language: the code of the language the request is written in, such as "en" or "fr".
 - name: a title for what is followed, 1 to 4 words in that language, such as "Electricity bill" or "Payslip". Neither what should happen to it, nor words such as "tracking" or "alert".
 - kind, one of:
-  dates = the emails hold dates or hours that belong in a calendar: a delivery, a booking, a trip, an appointment, work shifts, hours of cheaper electricity, a renewal, the end of a trial.
-  event = an email announces that something happened or will happen (an outage, a closure, a fault, a delay, a price increase, an answer).
+  dates = something is planned, with a day or hours that belong in a calendar: a delivery to come, a booking, a trip, an appointment, a meeting, a video call, work shifts, hours of cheaper electricity, a renewal, the end of a trial. Always when the home has to act before, during or after something planned.
+  event = an email announces that something happened or will happen (a parcel delivered or waiting to be collected, a message from somebody, a device offline, an outage, a closure, a delay, a price increase, an answer).
   change = the same email comes again and again, such as a monthly bill, and a value in it may change (amount, price, rate, balance, status).
   absence = tell the person when an expected email does NOT arrive.
   total = add up the amounts of many emails over a month or a year.
@@ -43,10 +45,10 @@ Settings:
 - min_change: for a change, the percentage below which they do not care. 0 when they gave none.
 - only_increase: true when they only care about increases.
 - read_pdf: true only when they say the information is in an attachment.
-- then: when the request also wants the home itself to act, such as running a scene or a script, or turning a light on, these words of the request. Everything above is about the emails alone. Empty when the person only wants to know, to be told or reminded, or to have the dates in a calendar."""
+- then: when the request also wants the home itself to act, such as running a scene or a script, turning a light on, saying something on a speaker or restarting a plug, these words of the request, with when and for how long. Everything above is about the emails alone. Empty when the person only wants to know, to be told or reminded, or to have the dates in a calendar."""
 
 
-def choose_action(request: str, then: str, table: str) -> str:
+def choose_actions(request: str, then: str, able: str, sensors: str) -> str:
     """Find what the home has to do in what it can do."""
     return f"""When an email comes, a person wants their home to do something. Find it in the list of what their home can do.
 
@@ -54,20 +56,32 @@ def choose_action(request: str, then: str, table: str) -> str:
 
 What the home has to do: "{then}".
 
+What their home can do:
 Number | kind | name
-{table}
+{able or "(nothing)"}
 
-- number: the number of the line that does this: "{then}". A script, a scene or an automation whose name says it goes before a single device. 0 when no line does it: never take another one instead.
-- turn: off when they want a device turned off, otherwise on.
+Its doors and motion sensors:
+Number | kind | name
+{sensors or "(none)"}
+
+- actions: one entry for each thing that the home has to do, usually one.
+  - number: the number of the line that does it. A script, a scene or an automation whose name says it goes before a single device. To say something aloud, a speaker. 0 when no line does it: never take another one instead.
+  - do: again to restart something, by switching it off and on again. Off to turn a device off, to close it or to send a robot back to its dock. Otherwise on, also for a speaker.
+  - color: for a light, the color they name, one of: {", ".join(COLORS)}. Otherwise empty.
+  - degrees: for a thermostat, the temperature they ask for. Otherwise empty.
 - when, one of:
   now = as soon as the email comes, or when the amount changes. Also when they do not say.
-  before = some time before the delivery, the appointment or the event.
-  start = when it starts.
+  before = some time before the delivery, the appointment or the event starts.
+  start = when it starts, or for as long as it lasts.
+  before_end = some time before it is over, such as before they land or come back.
   end = when it is over.
-  above = when an amount goes above a limit that they give.
-  below = when an amount goes below a limit that they give.
-- minutes: for before, how many minutes. 0 when they do not say.
-- limit: for above and below, the amount."""
+  passing = when they open a door, leave, or walk by a sensor.
+  above = when an amount goes above a limit that they give in figures.
+  below = when an amount goes below a limit that they give in figures.
+- minutes: for before and before_end, how many minutes. 0 when they do not say.
+- limit: for above and below, the amount. Otherwise 0.
+- sensor: for passing, the number of the door or of the sensor. Otherwise 0.
+- back: true when it is only for a while: during, while, until it is over, until they have seen or read it, until the next email. Otherwise false."""
 
 
 def choose(request: str, table: str) -> str:
@@ -115,9 +129,12 @@ def _planned(known: list[str]) -> str:
 def read_event(request: str, language: str, email: str, known: list[str]) -> str:
     """Tell if an email announces what the person waits for."""
     rules = f"""- facts: in a few words, what this email says has happened or is going to happen to this person. Leave out offers, advice, general information and what could happen ("in case of delay...").
-- match: true only when the facts are what the person wants to be told about. False when in doubt.
-- quote: when match is true, the sentence of the email that states this fact, copied exactly. Otherwise empty.
-- start: when match is true, when it happens: {_START}. Empty when the email does not say.
+- news, one of:
+  yes = the facts are what the person wants to be told about.
+  over = the facts are the end of it: what waited was collected, what was broken, offline or cut works again.
+  no = anything else. Also when in doubt.
+- quote: when news is yes, the sentence of the email that states this fact, copied exactly. Otherwise empty.
+- start: when news is yes, when it happens: {_START}. Empty when the email does not say.
 - end: when it is over, written the same way. Empty when the email does not say.
 - written: the words that give this date and these hours, copied exactly as the email writes them. Otherwise empty.{_planned(known)}"""
     return _reading(request, language, rules, email)
