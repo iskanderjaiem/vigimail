@@ -1,7 +1,7 @@
 blueprint:
   name: "Vigimail: before, during and after"
   description: >
-    A delivery, a power cut, guests, a flight: get the home ready before what an email announces,
+    A video call, guests, a trip, a power cut: get the home ready before what an email announces,
     and put everything back when it is over.
   domain: automation
   source_url: https://github.com/iskanderjaiem/vigimail/blob/main/blueprints/automation/vigimail/around.yaml
