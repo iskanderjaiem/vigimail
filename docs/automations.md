@@ -10,15 +10,42 @@ Entity names depend on your language and on the names of your watches.
 
 ## On the page
 
-Say everything in one sentence: *When a parcel is planned, run the Delivery scene 10 minutes before*. Or choose **Run a scenario** under a watch that you already have.
+One sentence says which emails, and what your home does:
 
-| When | For |
+| Write | Your home |
+| --- | --- |
+| *When a parcel is delivered, say it in the kitchen* | tells what the email says, a few seconds after it comes |
+| *When a parcel waits at the pick-up point, say it in the hall when I open the front door* | reminds you when you go out, once an hour at most, until you tick the alert off |
+| *During my video calls, turn the office lamp red and send the robot vacuum to its dock* | does both when the call starts. When it is over, the lamp is as before and the robot goes on with its work |
+| *When the school writes to me, turn the alert lamp blue until I have read it* | puts the lamp back as it was when you have opened the email, on any device |
+| *When my internet bill goes up, turn the alert lamp red until I have seen it* | does the same |
+| *When my camera goes offline, restart its smart plug* | turns the plug off for ten seconds |
+
+You can also choose everything by hand, with **+** under a watch.
+
+**When**
+
+| Moment | For |
 | --- | --- |
 | as soon as the email comes | something announced, a new date, a value that changes, a limit, or an email that does *not* come |
-| some minutes before, when it starts, when it is over | everything that has a date |
+| when somebody opens a door or walks by | what you must not forget. It stops when you tick the alert off, or after ten days |
+| some minutes before the start or the end, when it starts, when it is over | everything that has a date |
 | above or below a value | a price, a balance, a total |
 
-Your home can run a script, a scene or another automation, or turn a light, a switch or a fan on or off. Locks, gates and alarms are not in the list: anybody can send you an email.
+**What**
+
+| Your home can | With |
+| --- | --- |
+| say it aloud | speakers and voice satellites |
+| turn on or off | lights and their color, plugs, switches, fans, heating and its temperature, water heaters, humidifiers |
+| turn off, then on again | plugs and switches |
+| open or close | shutters, blinds, curtains, shades, awnings |
+| start, or send back to the dock | robot vacuums and mowers |
+| run | scripts, scenes, automations |
+
+Locks, gates and alarms are not in the list: anybody can send you an email.
+
+**Put it back as it was** works for everything that turns on, opens or closes, until it is over or until you have read the email. What you change by hand in the meantime stays as you want it.
 
 The result is an ordinary automation. Open it from the page to add a condition or an action. When you delete the watch on the page, the automations made there go with it.
 
@@ -28,12 +55,10 @@ The result is an ordinary automation. Open it from the page to add a condition o
 
 | Calendar | Before | When it starts | When it is over |
 | --- | --- | --- | --- |
-| Groceries | 15 minutes: porch light on | robot vacuum back to its dock | porch light off |
-| Power cut | 12 hours: battery reserve at 100% | | battery reserve at 20% |
-| Guests | 3 hours: guest room at 20 °C | | heating and lights off |
-| Trips | | away mode on | away mode off |
-| Free hours | | car charger on | car charger off |
-| Technician | 15 minutes: say it on the speakers | | |
+| Video calls | 5 minutes: office at 20 °C | office lamp red, doorbell chime off | lamp and chime as usual |
+| Guests who rent your place | 3 hours: heating at 20 °C | | heating and lights off |
+| Trips | | heating at 16 °C, shutters closed at night | heating as usual |
+| Power cut | 12 hours: home battery charged | | home battery as usual |
 
 A whole day starts at midnight: 4 hours before is 8 pm the evening before.
 
@@ -102,7 +127,7 @@ When Vigimail reads all your emails, you also have `calendar.emails` with everyt
 | `calendar.groceries` | the dates and the hours. On while something is going on |
 | `sensor.groceries_next_date` | when the next one starts. Attributes: `label`, `end`, `all_day`, `days_left` and `upcoming`, the whole list |
 | `event.groceries_last_alert` | the last thing that happened, for your automations |
-| `binary_sensor.groceries_alert` | on until you dismiss the alert |
+| `binary_sensor.groceries_alert` | on until you tick the alert off. Attributes: `message`, `since`, and `read`, true once you have opened the email |
 
 A watch that follows a price or a bill has a sensor with the amount. One that adds up amounts has a sensor with the total.
 
@@ -125,141 +150,27 @@ The event entity tells what happened in `event_type`:
 
 ## Recipes
 
-### Let the children sleep when school is closed
+### Fetch the parcel on the way home
 
-The calendar stays on all day, so one condition is enough. Made from *Look out for days without school*.
+Made from *Tell me when a parcel waits at the pick-up point*. The phone reminds you when you leave work, for as long as the alert is on.
 
 ```yaml
 automation:
-  - alias: Wake the children
+  - alias: Fetch the parcel on the way home
     triggers:
-      - trigger: time
-        at: "07:00:00"
+      - trigger: zone
+        entity_id: person.alex
+        zone: zone.work
+        event: leave
     conditions:
-      - condition: time
-        weekday: [mon, tue, wed, thu, fri]
       - condition: state
-        entity_id: calendar.days_without_school
-        state: "off"
+        entity_id: binary_sensor.to_collect_alert
+        state: "on"
     actions:
-      - action: light.turn_on
-        target:
-          entity_id: light.children
+      - action: notify.mobile_app_alex
         data:
-          transition: 600
-          brightness_pct: 60
+          message: "{{ state_attr('binary_sensor.to_collect_alert', 'message') }}"
 ```
-
-### Wake up for the next shift
-
-Made from *Put my work shifts in the calendar*.
-
-```yaml
-automation:
-  - alias: Wake up for work
-    triggers:
-      - trigger: calendar.event_started
-        target:
-          entity_id: calendar.work_shifts
-        options:
-          offset:
-            hours: 1
-            minutes: 30
-          offset_type: before
-    actions:
-      - action: light.turn_on
-        target:
-          entity_id: light.bedroom
-        data:
-          transition: 900
-          brightness_pct: 100
-```
-
-### Shut the server down before a power cut
-
-Made from *Look out for planned power cuts*.
-
-```yaml
-automation:
-  - alias: Shut the server down before a power cut
-    triggers:
-      - trigger: calendar.event_started
-        target:
-          entity_id: calendar.power_cut
-        options:
-          offset:
-            minutes: 10
-          offset_type: before
-    actions:
-      - action: button.press
-        target:
-          entity_id: button.server_shutdown
-```
-
-### Come back to a warm home
-
-Made from *Put my trips in the calendar, from departure to return*.
-
-```yaml
-automation:
-  - alias: Heat before we are back
-    triggers:
-      - trigger: calendar.event_ended
-        target:
-          entity_id: calendar.trips
-        options:
-          offset:
-            hours: 3
-          offset_type: before
-    actions:
-      - action: climate.set_temperature
-        target:
-          entity_id: climate.living_room
-        data:
-          temperature: 20
-```
-
-### Close the water when a leak is announced
-
-Made from *Look out for leaks seen by my water company*.
-
-```yaml
-automation:
-  - alias: Close the water
-    triggers:
-      - trigger: event.received
-        target:
-          entity_id: event.water_leak_last_alert
-        options:
-          event_type: [happened]
-    actions:
-      - action: valve.close_valve
-        target:
-          entity_id: valve.water
-```
-
-### Turn a light red when an email does not come
-
-Made from *Tell me if my NAS stops sending its backup report*. The alert goes away by itself when the next report comes.
-
-```yaml
-automation:
-  - alias: Show that the backup is missing
-    triggers:
-      - trigger: state
-        entity_id: binary_sensor.nas_backup_alert
-        to: "on"
-    actions:
-      - action: light.turn_on
-        target:
-          entity_id: light.desk
-        data:
-          color_name: red
-```
-
-### Give the price of electricity to the Energy dashboard
-
-Ask for *The price of my kWh*. The sensor of this watch holds the last price your supplier announced, such as 0.2146 €/kWh. In the settings of the Energy dashboard, edit your grid consumption, choose *Use an entity with current price* and pick it.
 
 ### Say every alert in the kitchen
 
@@ -285,6 +196,10 @@ automation:
 ```
 
 [Another blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fiskanderjaiem%2Fvigimail%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvigimail%2Falert.yaml) does it for the watches and the kinds of alert you choose.
+
+### Give the price of electricity to the Energy dashboard
+
+Ask for *The price of my kWh*. The sensor of this watch holds the last price your supplier announced, such as 0.2146 €/kWh. In the settings of the Energy dashboard, edit your grid consumption, choose *Use an entity with current price* and pick it.
 
 ## Cards
 
