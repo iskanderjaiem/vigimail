@@ -9,7 +9,7 @@ You need Python 3.14, [uv](https://docs.astral.sh/uv/) and a Home Assistant to p
 1. Copy `custom_components/vigimail` and `scripts/demo/demo_ai` into its `custom_components` folder, and add `demo_ai:` to `configuration.yaml`.
 2. Run `python scripts/demo/mailbox.py`. It starts a mailbox with a year of invented emails on port 1143.
 3. Add Vigimail with the address `alex@home.example` and the password `demo`. When the server is not found, enter `127.0.0.1`, port `1143`, no security. Then open Vigimail in the menu.
-4. Type `g` in the terminal to receive groceries that come in two minutes, `o` for a power cut, `b` for a higher bill.
+4. Type `d` in the terminal to receive a parcel that is delivered, `v` for a video call in two minutes, `f` for a camera that is offline. The terminal shows the other letters.
 
 ## Test
 
@@ -34,7 +34,7 @@ The tests use a real IMAP server that lives in memory and an AI made of plain ru
 | `questions.py`, `voice.py`, `llm.py` | answer questions, typed or asked aloud |
 | `morning.py`, `speak.py` | write the news of the day, and say them |
 | `discovery.py`, `review.py`, `config_flow.py` | from a sentence to a watch |
-| `actions.py` | from a watch to an automation |
+| `devices.py`, `actions.py` | what the home can do, and from a watch to an automation |
 | `page.py`, `frontend/page.js` | the page in the menu. One file, no build step |
 
 ## Translate

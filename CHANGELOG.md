@@ -7,7 +7,7 @@ First version.
 - **A page in the menu**, for everything: questions, the news of the day, what waits for you, what is coming, and what to look out for.
 - **Ask**: questions about your emails, typed or aloud, answered with the day, the hour or the amount. With the assistant of Home Assistant, in six languages, or with one that uses an AI.
 - **Listen**: the news of the day, on a speaker every morning, when somebody is in the room. Silent when nothing matters.
-- **Act**: one sentence links the emails you describe to a script, a scene or a light, and makes an ordinary automation. A blueprint covers before, during and after.
+- **Act**: one sentence links the emails you describe to your speakers, lamps, plugs, heating, shutters, robots, scenes and scripts, and makes an ordinary automation. As soon as the email comes, before, during or after what it announces, or when you open the front door. Your home can go back to how it was once you have read the email, or once it is over.
 - Every date goes to a calendar with its hours, and follows the emails that move it or call it off. Sensors for amounts, prices and totals. An alert when an expected email does not come.
 - Emails are read a few seconds after they come. Those with a forged sender are left aside, and so are the advertisements and the codes to sign in.
 - Any AI of Home Assistant, online or local. Bills are read without the AI after two emails.
