@@ -137,7 +137,7 @@
   "page_written": "Geschreven om {time}",
   "page_listen": "Nu zeggen",
   "page_refresh": "Bijwerken",
-  "page_reading": "Nog {count} e-mails te lezen",
+  "page_reading": "Nog {count} {count:e-mail|e-mails} te lezen",
   "page_morning_off": "Het huis kan het je elke ochtend vertellen.",
   "page_morning_daily": "Elke dag om {time}, op {places}.",
   "page_morning_some": "Om {time}, op {places}: {days}.",

@@ -138,7 +138,7 @@
   "page_written": "Written at {time}",
   "page_listen": "Say it now",
   "page_refresh": "Update",
-  "page_reading": "{count} emails still to read",
+  "page_reading": "{count} {count:email|emails} still to read",
   "page_morning_off": "The home can say it every morning.",
   "page_morning_daily": "Every day at {time}, on {places}.",
   "page_morning_some": "At {time}, on {places}: {days}.",

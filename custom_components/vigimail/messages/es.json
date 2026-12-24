@@ -137,7 +137,7 @@
   "page_written": "Escrito a las {time}",
   "page_listen": "Decirlo ahora",
   "page_refresh": "Actualizar",
-  "page_reading": "Quedan {count} correos por leer",
+  "page_reading": "{count:Queda|Quedan} {count} {count:correo|correos} por leer",
   "page_morning_off": "La casa puede decírtelo cada mañana.",
   "page_morning_daily": "Cada día a las {time}, en {places}.",
   "page_morning_some": "A las {time}, en {places}: {days}.",
