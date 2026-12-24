@@ -33,7 +33,7 @@
 | --- | --- |
 | 📦 Votre colis a été livré | l'annonce dans la cuisine |
 | 🏬 Votre colis vous attend au point relais | vous le rappelle quand vous ouvrez la porte d'entrée |
-| 🎥 Votre visio est à 14 h | met la lampe du bureau en rouge et renvoie l'aspirateur à sa base jusqu'à la fin de l'appel |
+| 🎥 Votre visio est à 14 h | met la lampe du bureau en rouge et l'aspirateur en pause jusqu'à la fin de l'appel |
 | 🏫 Un message de l'école, de votre chef ou d'un client | allume la lampe d'alerte jusqu'à ce que vous l'ayez lu |
 | 🧾 Votre facture internet, plus chère que le mois dernier | met la lampe d'alerte en rouge jusqu'à ce que vous l'ayez vue |
 | 📷 Votre caméra est hors ligne | redémarre sa prise connectée |
@@ -83,7 +83,7 @@ Copiez le dossier `custom_components/vigimail` dans le dossier `custom_component
 
 ## Bon à savoir
 
-- **Gratuit et open source.** Une clé gratuite de [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation) suffit : une requête lit jusqu'à huit e-mails, et une limite quotidienne évite les surprises.
+- **Gratuit et open source.** Une clé gratuite de [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation) suffit : une requête lit jusqu'à huit e-mails, et Vigimail répartit ses requêtes sur la journée, dans une limite que vous choisissez.
 - **Rapide.** Avec Gmail et la plupart des boîtes mail, la maison réagit quelques secondes après l'e-mail. Sinon, dans les 15 minutes.
 - **Autres boîtes mail.** Proton Mail demande son [Bridge](https://proton.me/mail/bridge) chez vous. Outlook.com, Hotmail et Microsoft 365 n'acceptent plus de mot de passe : transférez les e-mails vers une autre boîte.
 - **Plus loin dans vos automatisations.** Calendriers, capteurs, événements, actions et modèles : [voyez les recettes](docs/automations.md) (en anglais).

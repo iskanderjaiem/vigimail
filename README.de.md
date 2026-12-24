@@ -33,7 +33,7 @@
 | --- | --- |
 | 📦 Dein Paket wurde zugestellt | sagt es in der Küche |
 | 🏬 Dein Paket wartet im Paketshop | erinnert dich, wenn du die Haustür öffnest |
-| 🎥 Dein Videoanruf ist um 14 Uhr | schaltet die Bürolampe rot und schickt den Saugroboter in seine Station, bis der Anruf vorbei ist |
+| 🎥 Dein Videoanruf ist um 14 Uhr | schaltet die Bürolampe rot und hält den Saugroboter an, bis der Anruf vorbei ist |
 | 🏫 Eine Nachricht von der Schule, vom Chef oder von einem Kunden | schaltet die Warnlampe ein, bis du sie gelesen hast |
 | 🧾 Deine Internetrechnung, höher als letzten Monat | schaltet die Warnlampe rot, bis du es gesehen hast |
 | 📷 Deine Kamera ist offline | startet ihre smarte Steckdose neu |
@@ -83,7 +83,7 @@ Kopiere den Ordner `custom_components/vigimail` in den Ordner `custom_components
 
 ## Gut zu wissen
 
-- **Kostenlos und quelloffen.** Ein kostenloser Schlüssel von [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation) genügt: Eine Anfrage liest bis zu acht E-Mails, und ein Tageslimit schützt vor Überraschungen.
+- **Kostenlos und quelloffen.** Ein kostenloser Schlüssel von [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation) genügt: Eine Anfrage liest bis zu acht E-Mails, und Vigimail verteilt seine Anfragen über den Tag, innerhalb eines Limits, das du wählst.
 - **Schnell.** Mit Gmail und den meisten Postfächern reagiert dein Zuhause wenige Sekunden nach der E-Mail. Sonst innerhalb von 15 Minuten.
 - **Andere Postfächer.** Proton Mail braucht seine [Bridge](https://proton.me/mail/bridge) bei dir zu Hause. Outlook.com, Hotmail und Microsoft 365 nehmen keine Passwörter mehr an: Leite die E-Mails an ein anderes Postfach weiter.
 - **Mehr für deine Automatisierungen.** Kalender, Sensoren, Ereignisse, Aktionen und Blueprints: [die Rezepte](docs/automations.md) (auf Englisch).

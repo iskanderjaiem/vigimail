@@ -33,7 +33,7 @@
 | --- | --- |
 | 📦 Tu paquete ha sido entregado | lo dice en la cocina |
 | 🏬 Tu paquete te espera en el punto de recogida | te lo recuerda cuando abres la puerta de casa |
-| 🎥 Tu videollamada es a las 14:00 | pone la lámpara del despacho en rojo y manda el robot aspirador a su base hasta que termine la llamada |
+| 🎥 Tu videollamada es a las 14:00 | pone la lámpara del despacho en rojo y pausa el robot aspirador hasta que termine la llamada |
 | 🏫 Un mensaje del colegio, de tu jefe o de un cliente | enciende la lámpara de alerta hasta que lo hayas leído |
 | 🧾 Tu factura de internet, más alta que el mes pasado | pone la lámpara de alerta en rojo hasta que la hayas visto |
 | 📷 Tu cámara está sin conexión | reinicia su enchufe inteligente |
@@ -83,7 +83,7 @@ Copia la carpeta `custom_components/vigimail` en la carpeta `custom_components` 
 
 ## Conviene saberlo
 
-- **Gratis y de código abierto.** Basta una clave gratuita de [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation): una petición lee hasta ocho correos, y un límite diario evita sorpresas.
+- **Gratis y de código abierto.** Basta una clave gratuita de [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation): una petición lee hasta ocho correos, y Vigimail reparte sus peticiones a lo largo del día, dentro de un límite que tú eliges.
 - **Rápido.** Con Gmail y la mayoría de los buzones, tu casa reacciona unos segundos después del correo. Si no, en 15 minutos como mucho.
 - **Otros buzones.** Proton Mail necesita su [Bridge](https://proton.me/mail/bridge) en casa. Outlook.com, Hotmail y Microsoft 365 ya no aceptan contraseñas: reenvía los correos a otro buzón.
 - **Más para tus automatizaciones.** Calendarios, sensores, eventos, acciones y blueprints: [mira las recetas](docs/automations.md) (en inglés).

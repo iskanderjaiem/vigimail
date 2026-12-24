@@ -33,7 +33,7 @@
 | --- | --- |
 | 📦 Your parcel has been delivered | says so in the kitchen |
 | 🏬 Your parcel waits at the pick-up point | reminds you when you open the front door |
-| 🎥 Your video call is at 2 pm | turns the office lamp red and sends the robot vacuum to its dock until the call is over |
+| 🎥 Your video call is at 2 pm | turns the office lamp red and pauses the robot vacuum until the call is over |
 | 🏫 A message from the school, your boss or a client | turns on the alert lamp until you have read it |
 | 🧾 Your internet bill, higher than last month | turns the alert lamp red until you have seen it |
 | 📷 Your camera is offline | restarts its smart plug |
@@ -83,7 +83,7 @@ Copy the folder `custom_components/vigimail` into the `custom_components` folder
 
 ## Good to know
 
-- **Free and open source.** A free key of [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation) is enough: one request reads up to eight emails, and a daily limit protects you from surprises.
+- **Free and open source.** A free key of [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation) is enough: one request reads up to eight emails, and Vigimail spreads its requests over the day, within a limit that you choose.
 - **Quick.** With Gmail and most mailboxes, your home reacts a few seconds after the email. Otherwise, within 15 minutes.
 - **Other mailboxes.** Proton Mail needs its [Bridge](https://proton.me/mail/bridge) at home. Outlook.com, Hotmail and Microsoft 365 no longer accept passwords: forward the emails to another mailbox.
 - **More for your automations.** Calendars, sensors, events, actions and blueprints: [see the recipes](docs/automations.md).

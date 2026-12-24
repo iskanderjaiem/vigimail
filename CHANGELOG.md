@@ -11,5 +11,6 @@ First version.
 - Every date goes to a calendar with its hours, and follows the emails that move it or call it off. Sensors for amounts, prices and totals. An alert when an expected email does not come.
 - Emails are read a few seconds after they come. Those with a forged sender are left aside, and so are the advertisements and the codes to sign in.
 - Any AI of Home Assistant, online or local. Bills are read without the AI after two emails.
+- Gentle with a free AI: requests are spread over the day. When the AI has a limit of its own, Vigimail finds it out, slows down, and offers to add a second free model in one click.
 - English, French, German, Spanish, Italian and Dutch.
 - An edition for Google Sheets.

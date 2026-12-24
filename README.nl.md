@@ -33,7 +33,7 @@
 | --- | --- |
 | 📦 Je pakket is bezorgd | zegt het in de keuken |
 | 🏬 Je pakket ligt klaar bij het afhaalpunt | herinnert je eraan als je de voordeur opent |
-| 🎥 Je videogesprek is om 14.00 uur | zet de bureaulamp op rood en stuurt de robotstofzuiger naar zijn basis tot het gesprek voorbij is |
+| 🎥 Je videogesprek is om 14.00 uur | zet de bureaulamp op rood en pauzeert de robotstofzuiger tot het gesprek voorbij is |
 | 🏫 Een bericht van school, je baas of een klant | doet de waarschuwingslamp aan tot je het hebt gelezen |
 | 🧾 Je internetrekening, hoger dan vorige maand | zet de waarschuwingslamp op rood tot je het hebt gezien |
 | 📷 Je camera is offline | herstart de slimme stekker |
@@ -83,7 +83,7 @@ Kopieer de map `custom_components/vigimail` naar de map `custom_components` van 
 
 ## Goed om te weten
 
-- **Gratis en open source.** Een gratis sleutel van [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation) is genoeg: één verzoek leest tot acht e-mails, en een daglimiet voorkomt verrassingen.
+- **Gratis en open source.** Een gratis sleutel van [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation) is genoeg: één verzoek leest tot acht e-mails, en Vigimail spreidt zijn verzoeken over de dag, binnen een limiet die je zelf kiest.
 - **Snel.** Met Gmail en de meeste mailboxen reageert je huis een paar seconden na de e-mail. Anders binnen 15 minuten.
 - **Andere mailboxen.** Proton Mail heeft zijn [Bridge](https://proton.me/mail/bridge) bij je thuis nodig. Outlook.com, Hotmail en Microsoft 365 accepteren geen wachtwoorden meer: stuur de e-mails door naar een andere mailbox.
 - **Meer voor je automatiseringen.** Agenda's, sensoren, gebeurtenissen, acties en blueprints: [bekijk de recepten](docs/automations.md) (in het Engels).
