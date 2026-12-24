@@ -265,6 +265,7 @@
           "language": "Language of Vigimail",
           "notify": "Send alerts to",
           "ai_entity": "AI that reads the emails",
+          "backup_ai_entity": "Second AI",
           "daily_limit": "AI requests per day, at most",
           "poll_minutes": "Look for new emails every",
           "mask_private": "Hide bank account and card numbers from the AI"
@@ -274,7 +275,8 @@
           "voice": "Anybody at home can then ask the voice assistant about these emails.",
           "language": "For the news of the day and the summaries. The language of the page, unless you choose another one.",
           "ai_entity": "Leave it empty to use the AI Home Assistant prefers. Pick a local AI if emails should not leave your home.",
-          "daily_limit": "Emails above the limit wait for the next day.",
+          "backup_ai_entity": "Reads on when the first one has reached its limit. Another AI of the same account does so by itself.",
+          "daily_limit": "Spread over the day, with some kept for your questions. Above the limit, emails wait for the next day.",
           "poll_minutes": "Looking for new emails uses no AI."
         }
       }

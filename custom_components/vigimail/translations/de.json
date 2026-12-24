@@ -265,6 +265,7 @@
           "language": "Sprache von Vigimail",
           "notify": "Meldungen senden an",
           "ai_entity": "KI, die die E-Mails liest",
+          "backup_ai_entity": "Zweite KI",
           "daily_limit": "KI-Anfragen pro Tag, höchstens",
           "poll_minutes": "Nach neuen E-Mails suchen alle",
           "mask_private": "Konto- und Kartennummern vor der KI verbergen"
@@ -274,7 +275,8 @@
           "voice": "Alle im Haus können den Sprachassistenten dann nach diesen E-Mails fragen.",
           "language": "Für das Neueste vom Tag und die Zusammenfassungen. Die der Seite, außer du wählst eine andere.",
           "ai_entity": "Leer lassen, um die von Home Assistant bevorzugte KI zu verwenden. Wähle eine lokale KI, wenn deine E-Mails das Haus nicht verlassen sollen.",
-          "daily_limit": "E-Mails darüber hinaus warten bis zum nächsten Tag.",
+          "backup_ai_entity": "Liest weiter, wenn die erste ihr Limit erreicht hat. Eine andere KI desselben Kontos tut das von selbst.",
+          "daily_limit": "Über den Tag verteilt, mit einer Reserve für deine Fragen. E-Mails darüber hinaus warten bis zum nächsten Tag.",
           "poll_minutes": "Die Suche nach neuen E-Mails braucht keine KI."
         }
       }

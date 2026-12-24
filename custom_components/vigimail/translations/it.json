@@ -265,6 +265,7 @@
           "language": "Lingua di Vigimail",
           "notify": "Invia gli avvisi a",
           "ai_entity": "IA che legge le email",
+          "backup_ai_entity": "Seconda IA",
           "daily_limit": "Richieste all'IA al giorno, al massimo",
           "poll_minutes": "Cerca nuove email ogni",
           "mask_private": "Nascondi all'IA i numeri di conto e di carta"
@@ -274,7 +275,8 @@
           "voice": "Chiunque in casa potrà chiedere di queste email all'assistente vocale.",
           "language": "Per le novità del giorno e i riassunti. Quella della pagina, a meno che tu ne scelga un'altra.",
           "ai_entity": "Lascia vuoto per usare l'IA preferita da Home Assistant. Scegli un'IA locale se le tue email non devono uscire di casa.",
-          "daily_limit": "Oltre il limite, le email aspettano il giorno dopo.",
+          "backup_ai_entity": "Continua a leggere quando la prima ha raggiunto il suo limite. Un'altra IA dello stesso account lo fa da sola.",
+          "daily_limit": "Distribuite nell'arco della giornata, con una riserva per le tue domande. Oltre il limite, le email aspettano il giorno dopo.",
           "poll_minutes": "Cercare nuove email non usa nessuna IA."
         }
       }

@@ -265,6 +265,7 @@
           "language": "Idioma de Vigimail",
           "notify": "Enviar los avisos a",
           "ai_entity": "IA que lee los correos",
+          "backup_ai_entity": "Segunda IA",
           "daily_limit": "Peticiones a la IA por día, como máximo",
           "poll_minutes": "Buscar correos nuevos cada",
           "mask_private": "Ocultar a la IA los números de cuenta y de tarjeta"
@@ -274,7 +275,8 @@
           "voice": "Cualquiera en casa podrá preguntar al asistente de voz por estos correos.",
           "language": "Para las noticias del día y los resúmenes. El de la página, salvo que elijas otro.",
           "ai_entity": "Déjalo vacío para usar la IA que prefiere Home Assistant. Elige una IA local si tus correos no deben salir de casa.",
-          "daily_limit": "Por encima de este límite, los correos esperan al día siguiente.",
+          "backup_ai_entity": "Sigue leyendo cuando la primera llega a su límite. Otra IA de la misma cuenta lo hace por sí sola.",
+          "daily_limit": "Repartidas a lo largo del día, con una reserva para tus preguntas. Por encima de este límite, los correos esperan al día siguiente.",
           "poll_minutes": "Buscar correos nuevos no usa ninguna IA."
         }
       }

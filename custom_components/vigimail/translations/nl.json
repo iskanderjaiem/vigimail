@@ -265,6 +265,7 @@
           "language": "Taal van Vigimail",
           "notify": "Meldingen sturen naar",
           "ai_entity": "AI die de e-mails leest",
+          "backup_ai_entity": "Tweede AI",
           "daily_limit": "AI-verzoeken per dag, hoogstens",
           "poll_minutes": "Nieuwe e-mails zoeken elke",
           "mask_private": "Rekening- en kaartnummers verbergen voor de AI"
@@ -274,7 +275,8 @@
           "voice": "Iedereen in huis kan de spraakassistent dan naar deze e-mails vragen.",
           "language": "Voor het nieuws van de dag en de samenvattingen. Die van de pagina, tenzij je een andere kiest.",
           "ai_entity": "Laat leeg om de AI te gebruiken die Home Assistant verkiest. Kies een lokale AI als je e-mails het huis niet mogen verlaten.",
-          "daily_limit": "E-mails boven de limiet wachten tot de volgende dag.",
+          "backup_ai_entity": "Leest verder als de eerste haar limiet heeft bereikt. Een andere AI van hetzelfde account doet dat vanzelf.",
+          "daily_limit": "Verspreid over de dag, met een reserve voor je vragen. E-mails boven de limiet wachten tot de volgende dag.",
           "poll_minutes": "Zoeken naar nieuwe e-mails gebruikt geen AI."
         }
       }
