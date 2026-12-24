@@ -201,7 +201,11 @@ class VigimailPage extends HTMLElement {
   // --------------------------------------------------------------------------- the words
 
   t(key, values = {}) {
-    let text = this._texts[key] ?? key;
+    // {count:email|emails} takes the first word when `count` is 1
+    let text = (this._texts[key] ?? key).replace(
+      /\{(\w+):([^|}]*)\|([^}]*)\}/g,
+      (_, name, one, many) => (Number(values[name]) === 1 ? one : many),
+    );
     for (const [name, value] of Object.entries(values)) text = text.replaceAll(`{${name}}`, value);
     return text;
   }
