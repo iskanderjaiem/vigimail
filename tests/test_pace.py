@@ -199,6 +199,30 @@ async def test_no_email_is_opened_for_nothing(
     assert not any("BODY.PEEK[]" in command for command in full.commands)
 
 
+async def test_a_look_at_the_page_asks_nothing_from_an_ai_that_rests(
+    full: FakeImap, brain: Brain, setup: Setup, later: Any
+) -> None:
+    entry = await setup(options=READ_ALL)
+    morning, look = entry.runtime_data.morning, timedelta(minutes=15)
+    order = ("Shop <shop@shop.example>", "Your order", "It is on its way.")
+    full.add(*order, when=dt_util.now())
+    brain.next = [HomeAssistantError(f"Please retry in {BACK}")]
+    await later(minutes=20)
+    assert entry.runtime_data.ai_back
+    # Another day has other news
+    await later(until=dt_util.now().replace(hour=1, minute=0) + timedelta(days=1))
+    entry.runtime_data.allowance.refuse(
+        entry.runtime_data._ai_plan().ais[0], AISpentError("", timedelta(hours=8), Told())
+    )
+    asked, written = len(brain.calls), morning.written
+    assert await morning.async_refresh(after=look)
+    assert morning.written != written
+    assert len(brain.calls) == asked
+    # Unless the person insists
+    await morning.async_write()
+    assert len(brain.calls) > asked
+
+
 async def test_an_ai_that_is_back_early(
     full: FakeImap, brain: Brain, setup: Setup, later: Any
 ) -> None:
