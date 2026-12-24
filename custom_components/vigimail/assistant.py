@@ -118,6 +118,10 @@ class AIMissingError(Exception):
     """Home Assistant has no AI that can do the job."""
 
 
+class DailyLimitError(Exception):
+    """The AI answered enough questions for today."""
+
+
 class AIUnavailableError(Exception):
     """The AI did not answer. Trying later makes sense."""
 

@@ -132,7 +132,7 @@ def read_event(request: str, language: str, email: str, known: list[str]) -> str
 - news, one of:
   yes = the facts are what the person wants to be told about.
   over = the facts are the end of it: what waited was collected, what was broken, offline or cut works again.
-  no = anything else. Also when in doubt.
+  no = anything else, such as an email that only announces for later what the person wants to know once it is done ("will be delivered today" when they ask for delivered parcels). Also when in doubt.
 - quote: when news is yes, the sentence of the email that states this fact, copied exactly. Otherwise empty.
 - start: when news is yes, when it happens: {_START}. Empty when the email does not say.
 - end: when it is over, written the same way. Empty when the email does not say.

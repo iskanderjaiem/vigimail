@@ -40,6 +40,7 @@ from .assistant import (
     AIUnavailableError,
     AIUnclearError,
     Assistant,
+    DailyLimitError,
     ai_entities,
     ai_key,
     pick_ai,
@@ -99,10 +100,6 @@ _KEEP_PAST_DAYS = 60
 _RECENT = timedelta(days=10)
 
 type VigimailConfigEntry = ConfigEntry[VigimailCoordinator]
-
-
-class DailyLimitError(Exception):
-    """The AI answered enough questions for today."""
 
 
 @dataclass(slots=True)

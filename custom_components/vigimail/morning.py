@@ -13,7 +13,13 @@ from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, call
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from .assistant import AIMissingError, AIUnavailableError, AIUnclearError, is_backed
+from .assistant import (
+    AIMissingError,
+    AIUnavailableError,
+    AIUnclearError,
+    DailyLimitError,
+    is_backed,
+)
 from .const import CONF_AT, CONF_DAYS, CONF_MORNING, CONF_MOTION, CONF_TARGETS, LOGGER
 from .inbox import Note
 from .messages import Messages
@@ -140,11 +146,11 @@ class Morning:
         """Speak when it is time and somebody is there. Stay silent when nothing matters."""
         if not self._is_due(now):
             if self._is_new_day(now):
-                await self.async_write()
+                await self.async_write(at_once=False)
             return
         start = datetime.combine(now.date(), self.habit.at, now.tzinfo)
         if (written := self._written_at) is None or written < start - timedelta(minutes=5):
-            await self.async_write()
+            await self.async_write(at_once=False)
         habit, hass = self.habit, self._coordinator.hass
         if habit.motion and not hass.states.is_state(habit.motion, STATE_ON):
             return
@@ -193,11 +199,11 @@ class Morning:
         if (written := self._written_at) is None or now - written >= after:
             messages = self._coordinator.messages
             if self._mark(now, self._listed(messages, self._facts(now))) != self._about:
-                await self.async_write()
+                await self.async_write(at_once=not after)
         return self.text
 
-    async def async_write(self) -> str:
-        """Write the news of the day."""
+    async def async_write(self, *, at_once: bool = True) -> str:
+        """Write the news of the day. An AI that rests is only asked when somebody insists."""
         coordinator = self._coordinator
         messages = coordinator.messages
         now = dt_util.now()
@@ -207,8 +213,15 @@ class Morning:
         text = ""
         if facts:
             try:
+                if not at_once:
+                    coordinator.check_ai()
                 text = await coordinator.assistant.async_morning(listed, coordinator.language)
-            except (AIMissingError, AIUnavailableError, AIUnclearError) as err:
+            except (
+                AIMissingError,
+                AIUnavailableError,
+                AIUnclearError,
+                DailyLimitError,
+            ) as err:
                 LOGGER.debug("The news of the day are told without the AI: %s", err)
             if text and not is_backed(text, listed):
                 LOGGER.debug("The AI added something to the news of the day")
